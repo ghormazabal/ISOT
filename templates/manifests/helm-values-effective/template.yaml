@@ -1,0 +1,22 @@
+# Values efectivo de cada release del clúster: el resultado de aplicar
+# values_overrides sobre los del cluster-template con su estrategia
+# (merge o replace + replace_keys). Es lo que de verdad se instala.
+id: helm-values-effective
+version: 1
+description: Values efectivos (merge/replace ya resuelto) por release del clúster
+scope: cluster
+tags: [kubernetes, helm, values]
+for_each: "cluster.charts"
+where: "not item.error"
+params:
+  # Incluir los releases sin versión fijada (K8S-VER-003 los avisa).
+  skip_unpinned: false
+outputs:
+  - template: values.yaml.j2
+    mode: per_item
+    path: "values/{{ item.name }}.yaml"
+    where: "not params.skip_unpinned or item.version"
+  - template: strategy.md.j2
+    mode: single
+    path: "values-strategy.md"
+    description: Tabla de releases con su versión, origen de values y estrategia.

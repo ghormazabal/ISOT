@@ -1,0 +1,41 @@
+{% macro application(component, cluster, deployment, params) %}
+apiVersion: {{ params.api_version }}
+kind: {{ params.kind }}
+metadata:
+  name: {{ cluster.name }}-{{ component.id }}
+  namespace: {{ params.namespace }}
+  labels:
+    isot.local/site: {{ cluster.site }}
+    isot.local/cluster: {{ cluster.name }}
+    isot.local/phase: {{ component.phase }}
+{% if component.owner %}
+    isot.local/owner: {{ component.owner }}
+{% endif %}
+{% if component.status %}
+    isot.local/status: {{ component.status }}
+{% endif %}
+{% if component.depends_on %}
+  annotations:
+    isot.local/depends-on: {{ component.depends_on | join(",") }}
+{% endif %}
+spec:
+  destination:
+    namespace: {{ component.namespace or "default" }}
+  source:
+{% if params.repo_url %}
+    repoURL: {{ params.repo_url }}
+{% else %}
+    # repo_url sin declarar: ponlo en los params de la instancia
+    repoURL: ""
+{% endif %}
+    targetRevision: {{ component.version or params.revision }}
+{% if component.source %}
+    path: {{ component.source }}
+{% endif %}
+  syncPolicy:
+{% if params.auto_sync %}
+    automated: {}
+{% else %}
+    automated: null
+{% endif %}
+{% endmacro %}

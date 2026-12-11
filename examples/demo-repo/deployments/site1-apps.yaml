@@ -1,0 +1,99 @@
+version: 1
+# Modelo de despliegue (ficticio) del clúster site1-apps: qué se aplica, con
+# qué herramienta, quién lo reconcilia, en qué orden y qué entradas externas
+# pueden pisar lo que dice el repo.
+id: site1-apps
+site: site1
+cluster: site1-apps
+status: active
+description: Despliegue del clúster de aplicaciones de site1 (ejemplo ficticio).
+
+phases:
+  - id: bootstrap
+    description: Nodos listos y distro instalada.
+  - id: day-1
+    depends_on: [bootstrap]
+    description: Addons de plataforma del cluster-template.
+  - id: day-2
+    depends_on: [day-1]
+    description: Operación (SDN, ajustes de nodo, canarios).
+  - id: cutover
+    depends_on: [day-2]
+    description: Paso de tráfico a la plataforma nueva.
+
+# Entradas externas, de menor a mayor precedencia: la de precedence mayor pisa
+# a las anteriores. Sin esto, «¿por qué quedó esta versión?» no tiene respuesta.
+inputs:
+  - id: chart-versions
+    kind: file-txt
+    path: deployments/inputs/chart-versions.txt
+    precedence: 10
+    description: Versiones de chart fijadas fuera del cluster-template.
+  - id: scope-file
+    kind: file-conf
+    path: deployments/inputs/scope.conf
+    precedence: 20
+    description: Alcance del lote (qué nodos entran en el canario).
+  - id: ci-image-tag
+    kind: ci-var
+    name: ISOT_IMAGE_TAG
+    precedence: 30
+    description: Tag de imagen que inyecta la CI en el cutover.
+
+components:
+  - id: rke2-base
+    tool: ansible
+    phase: bootstrap
+    owner: ansible
+    source: playbooks/rke2-base.yaml
+    groups: [k8s_workers]
+    hosts: [SITE1-NODE002, SITE1-NODE007]
+    description: Instala la distro y deja los workers en línea.
+
+  - id: metallb
+    tool: helm
+    phase: day-1
+    owner: managedchart
+    release: metallb
+    version: 0.15.3
+    namespace: metallb-system
+    depends_on: [rke2-base]
+    inputs: [chart-versions]
+
+  - id: cert-manager
+    tool: helm
+    phase: day-1
+    owner: managedchart
+    release: certManager
+    version: 1.17.1
+    namespace: cert-manager
+    depends_on: [rke2-base]
+
+  - id: sdn-controller
+    tool: gitops
+    phase: day-2
+    owner: gitops
+    release: sdnController
+    version: 0.3.0
+    namespace: sdn-system
+    source: clusters/site1-apps/sdn-controller
+    depends_on: [metallb, cert-manager]
+    description: Lo reconcilia GitOps; un parche manual se revierte.
+
+  - id: node-tuning
+    tool: kubectl
+    phase: day-2
+    owner: manual
+    status: canary
+    hosts: [SITE1-NODE002]
+    inputs: [scope-file]
+    description: Ajuste de nodo aplicado primero a un solo worker.
+
+  - id: app-cutover
+    tool: ansible
+    phase: cutover
+    owner: ansible
+    source: playbooks/app-cutover.yaml
+    groups: [k8s_workers]
+    depends_on: [sdn-controller]
+    inputs: [ci-image-tag]

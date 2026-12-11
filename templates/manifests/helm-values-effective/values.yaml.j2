@@ -1,0 +1,10 @@
+# release: {{ item.name }} (chart {{ item.chart }}{% if item.version %} {{ item.version }}{% else %} sin versión fijada{% endif %})
+# estrategia: {{ item.values_strategy }}{{ " (replace_keys: %s)" % item.replace_keys | join(", ") if item.replace_keys else "" }}
+{% if item.namespace %}
+# namespace: {{ item.namespace }}
+{% endif %}
+{% if item["values"] %}
+{{ item["values"] | to_yaml }}
+{% else %}
+{}
+{% endif %}

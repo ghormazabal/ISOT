@@ -1,11 +1,17 @@
-# IPAddressPool por cada pool de cluster.metallb.pools (+ L2Advertisement en modo L2).
+# IPAddressPool por cada pool de cluster.metallb.pools, con su anuncio:
+# L2Advertisement si cluster.metallb.mode es L2 (por defecto) y
+# BGPAdvertisement si es BGP.
 id: metallb-pools
-version: 1
-description: MetalLB IPAddressPool + L2Advertisement
+version: 2
+description: MetalLB IPAddressPool + L2Advertisement / BGPAdvertisement
 scope: cluster
 tags: [kubernetes, metallb]
 params:
   namespace: metallb-system
+  # Solo en modo BGP (opcionales: si no se declaran, no se escriben).
+  bgp_aggregation_length: null
+  bgp_communities: []
+  bgp_local_pref: null
 outputs:
   - template: pools.yaml.j2
     mode: single

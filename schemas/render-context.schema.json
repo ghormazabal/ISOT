@@ -72,6 +72,24 @@
       },
       "description": "VMs (del clúster si hay, si no del sitio)."
     },
+    "deployment": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/deployment"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Modelo de despliegue del clúster (o del sitio si no hay uno por clúster); null si no existe deployments/."
+    },
+    "deployments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/deployment"
+      },
+      "description": "Modelos de despliegue del sitio."
+    },
     "params": {
       "type": "object",
       "description": "template.params con los params de la instancia encima."
@@ -941,6 +959,13 @@
           "type": "object",
           "description": "Values efectivos (template + values_overrides), sin secretos."
         },
+        "charts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/chart"
+          },
+          "description": "Releases del cluster-template con su values efectivo."
+        },
         "vms": {
           "type": "array",
           "items": {
@@ -968,6 +993,486 @@
         "nodes",
         "members"
       ]
+    },
+    "chart": {
+      "type": "object",
+      "description": "Release del cluster-template con su values efectivo.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Release (charts[].name del cluster-template)."
+        },
+        "chart": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Nombre del chart."
+        },
+        "repo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Repo/registry del chart."
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Versión fijada (null si falta: K8S-VER-003)."
+        },
+        "namespace": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Namespace del release."
+        },
+        "order": {
+          "type": [
+            "integer",
+            "number",
+            "null"
+          ],
+          "description": "Orden declarado en el template."
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Releases de los que depende."
+        },
+        "values_source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ref | inline | missing."
+        },
+        "values_strategy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "merge | replace (la que se aplicó)."
+        },
+        "replace_keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Bloques reemplazados enteros."
+        },
+        "has_override": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "El clúster declara values_overrides para este release."
+        },
+        "values": {
+          "type": "object",
+          "description": "Values efectivos del release (sin secretos)."
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Problema al cargar los values, si hubo."
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "description": "Componente del modelo de despliegue.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id del componente."
+        },
+        "tool": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "helm | gitops | kubectl | ansible."
+        },
+        "phase": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "bootstrap | day-1 | day-2 | cutover."
+        },
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Controlador dueño (gitops, fleet, managedchart, helm, kubectl, ansible, manual)."
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Versión fijada del chart/imagen."
+        },
+        "release": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Release del cluster-template, si aplica."
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Origen (chart, values, manifiesto, playbook)."
+        },
+        "namespace": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Namespace."
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Componentes de los que depende."
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Entradas externas que lo pisan (ids de inputs)."
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Hostnames del inventario."
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Grupos de inventario (Ansible)."
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "template | draft | active | canary | deprecated."
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Descripción."
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "description": "Modelo de despliegue (deployments/<sitio|clúster>.yaml).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id (nombre del archivo)."
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Ruta de deployments/<id>.yaml."
+        },
+        "site": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Sitio."
+        },
+        "cluster": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Clúster."
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "template | draft | active | canary | deprecated."
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Descripción."
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Fases declaradas con su depends_on."
+        },
+        "phase_order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fases en orden topológico."
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Componente del modelo de despliegue.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Id del componente."
+              },
+              "tool": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "helm | gitops | kubectl | ansible."
+              },
+              "phase": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "bootstrap | day-1 | day-2 | cutover."
+              },
+              "owner": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Controlador dueño (gitops, fleet, managedchart, helm, kubectl, ansible, manual)."
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Versión fijada del chart/imagen."
+              },
+              "release": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Release del cluster-template, si aplica."
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Origen (chart, values, manifiesto, playbook)."
+              },
+              "namespace": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Namespace."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Componentes de los que depende."
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Entradas externas que lo pisan (ids de inputs)."
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Hostnames del inventario."
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Grupos de inventario (Ansible)."
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "template | draft | active | canary | deprecated."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Descripción."
+              }
+            }
+          },
+          "description": "Componentes tal como se declaran."
+        },
+        "ordered": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Componente del modelo de despliegue.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Id del componente."
+              },
+              "tool": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "helm | gitops | kubectl | ansible."
+              },
+              "phase": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "bootstrap | day-1 | day-2 | cutover."
+              },
+              "owner": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Controlador dueño (gitops, fleet, managedchart, helm, kubectl, ansible, manual)."
+              },
+              "version": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Versión fijada del chart/imagen."
+              },
+              "release": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Release del cluster-template, si aplica."
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Origen (chart, values, manifiesto, playbook)."
+              },
+              "namespace": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Namespace."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Componentes de los que depende."
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Entradas externas que lo pisan (ids de inputs)."
+              },
+              "hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Hostnames del inventario."
+              },
+              "groups": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Grupos de inventario (Ansible)."
+              },
+              "status": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "template | draft | active | canary | deprecated."
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Descripción."
+              }
+            }
+          },
+          "description": "Componentes en orden de aplicación (fases + depends_on)."
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Entradas externas declaradas."
+        },
+        "precedence": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Entradas de menor a mayor precedencia."
+        },
+        "cycles": {
+          "type": "array",
+          "description": "Ciclos de dependencias detectados (DEP-002)."
+        }
+      }
     }
   }
 }

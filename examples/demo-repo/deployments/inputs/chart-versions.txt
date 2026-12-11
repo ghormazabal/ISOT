@@ -1,0 +1,5 @@
+# Versiones de chart fijadas fuera del cluster-template (ejemplo ficticio).
+# Precedencia 10: es lo primero que se aplica; scope.conf y la variable de CI
+# pisan estos valores.
+metallb=0.15.3
+cert-manager=1.17.1

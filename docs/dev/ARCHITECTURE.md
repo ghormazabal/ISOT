@@ -94,6 +94,25 @@ clasifica los archivos de las carpetas de salida y de las capas como `managed`,
 (`observed:` o `observed/<sitio>/<clúster>/<release>.yaml`) con el overlay
 declarado (regla DRIFT-OBS-001). CLI `isot drift`, API `GET /api/renders/drift`.
 
+### Modelo de despliegue y ciclo de vida (`isot/deployments.py`, `isot/lifecycle.py`, `isot/keep.py`)
+También opcional y de solo lectura. `deployments/<sitio|clúster>.yaml` declara
+los componentes de un despliegue (herramienta `helm`/`gitops`/`kubectl`/
+`ansible`, controlador dueño, versión fijada, entradas externas con su
+precedencia) y su orden: fases (`bootstrap`, `day-1`, `day-2`, `cutover`) con
+`depends_on`, resuelto con un orden topológico determinista que deja aparte
+los ciclos (reglas DEP-001 … DEP-004). El modelo entra además como capa
+`model` descubierta, así que XREF-001 cruza sus hostnames y grupos sin tocar
+`layers.yaml`, y alimenta los templates de render `gitops-bundle`,
+`apply-checklist` y los grupos de `ansible-inventory` (contexto `deployment` y
+`deployments`). `isot/lifecycle.py` añade el campo opcional `status`
+(`template`, `draft`, `active`, `canary`, `deprecated`) a clústeres,
+cluster-templates, templates e instancias de render, capas y despliegues, y la
+higiene de LIFE-001 (borradores viejos por la fecha del último commit —
+tolerante sin git—, plantillas sin usar, `deprecated` referenciado, carpetas de
+capas sin declarar). `isot/keep.py` encuentra los recursos con
+`helm.sh/resource-policy: keep` que quedan apagados en los values o en los
+manifiestos de una capa `k8s` o de la salida de renders (regla K8S-KEEP-001).
+
 ### Edición: Guardar vs Commit (`isot/wizard.py`, `isot/worktree.py`)
 Guardar y hacer commit son acciones separadas:
 

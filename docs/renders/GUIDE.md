@@ -52,7 +52,12 @@ deshabilitados.
 
 ## Paso a paso: tu primer render
 
-1. Ve a **Renders → Plantillas**. En «Incluidos en ISoT» elige `netplan-node`.
+1. Ve a **Renders → Plantillas**. En «Incluidos en ISoT» elige `netplan-node`
+   (la lista completa de los incluidos está en
+   [templates/manifests/README.md](../../templates/manifests/README.md):
+   netplan, NADs, MetalLB, namespaces, values efectivos de Helm, ManagedChart,
+   bundle de GitOps, inventario de Ansible, registries de containerd,
+   StorageClass, ajuste de nodos por lote y checklist de orden de aplicación).
 2. Es de solo lectura: escribe un id (p. ej. `netplan-mi-sitio`) y pulsa
    **Clonar al repo de datos**. Se abre una copia en el editor como borrador.
 3. Elige **sitio** y **clúster** en la columna de preview. La salida se
@@ -197,8 +202,10 @@ elegido, con buscador. Lo esencial:
 | `subnets`, `vlans` | Subredes (name, cidr, vlan, gateway, purpose…) y VLANs del sitio |
 | `devices` | Equipos del sitio, o solo los del clúster si la instancia tiene clúster |
 | `site_devices` | Siempre todos los equipos del sitio |
-| `cluster` | El clúster de la instancia (o `None`): nads, metallb, vips, nodes, namespaces, helm_values… |
+| `cluster` | El clúster de la instancia (o `None`): nads, metallb, vips, nodes, namespaces, helm_values, charts… |
+| `cluster.charts` | Un elemento por release del cluster-template con su values **efectivo** (merge/replace ya resuelto). Ojo: se escribe `chart['values']`, no `chart.values` |
 | `clusters`, `vms` | Todos los clústeres del sitio; VMs |
+| `deployment`, `deployments` | El modelo de despliegue de `deployments/` (o `None`) y todos los del sitio: fases, componentes en orden y entradas externas |
 | `params` | Defaults del template + params de la instancia |
 | `instance`, `template` | id/versión de lo que se está renderizando |
 | `subnet(name)`, `subnet_by_vlan(id)`, `device(hostname)` | Búsquedas |
@@ -287,6 +294,11 @@ de datos; los commits (desde **Cambios**) van a ramas `wizard/…` de ese repo.
 - `REN-002` (aviso): una salida parece contener un secreto.
 - `K8S-NAD-002` (aviso): la VLAN de una NAD no está permitida en el trunk del
   leaf al que conectan los nodos del clúster.
+- `DEP-001` … `DEP-004`: el modelo de despliegue de `deployments/` cita algo
+  que no existe, tiene un ciclo, no fija una versión o su precedencia de
+  entradas externas es ambigua.
+- `LIFE-001` (aviso): higiene del `status` (borradores viejos, plantillas que
+  nadie usa, `deprecated` referenciado, carpetas de capas sin declarar).
 
 ## Problemas frecuentes
 

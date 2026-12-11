@@ -1,0 +1,20 @@
+# registries.yaml de containerd: solo mirrors y TLS, nunca credenciales.
+# Los mirrors salen de cluster.raw.registries.mirrors si el clúster los
+# documenta; si no, de params.mirrors.
+id: containerd-registries
+version: 1
+description: registries.yaml de containerd (mirrors, sin credenciales)
+scope: cluster
+tags: [kubernetes, containerd, registries]
+params:
+  # registro → lista de endpoints. Ejemplo:
+  #   docker.io: ["https://registry.example.invalid"]
+  mirrors: {}
+  # Rutas de CA por registro (archivos que ya existen en los nodos).
+  ca_files: {}
+  # Comentario final con el recordatorio de dónde van las credenciales.
+  note: true
+outputs:
+  - template: registries.yaml.j2
+    mode: single
+    path: "registries.yaml"

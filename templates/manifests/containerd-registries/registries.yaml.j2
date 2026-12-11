@@ -1,0 +1,27 @@
+{% set documented = cluster.raw.get("registries", {}) if cluster.raw.get("registries") is mapping else {} %}
+{% set mirrors = documented.get("mirrors", params.mirrors) if documented else params.mirrors %}
+# {{ cluster.site }}/{{ cluster.name }}: mirrors de containerd.
+{% if mirrors %}
+mirrors:
+{% for name, endpoints in mirrors.items() | sort %}
+  "{{ name }}":
+    endpoint:
+{% for endpoint in (endpoints if endpoints is sequence and endpoints is not string else [endpoints]) %}
+      - "{{ endpoint }}"
+{% endfor %}
+{% endfor %}
+{% else %}
+# Ni el clúster ni los params declaran mirrors: nada que configurar.
+mirrors: {}
+{% endif %}
+{% if params.ca_files %}
+configs:
+{% for name, ca in params.ca_files.items() | sort %}
+  "{{ name }}":
+    tls:
+      ca_file: "{{ ca }}"
+{% endfor %}
+{% endif %}
+{% if params.note %}
+# Las credenciales (auth) no se versionan: se cargan en el nodo fuera del repo.
+{% endif %}

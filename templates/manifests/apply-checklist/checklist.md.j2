@@ -1,0 +1,54 @@
+{% set models = [deployment] if deployment else deployments %}
+# Orden de aplicación — {{ site.id }}{{ "/%s" % instance.cluster if instance.cluster else "" }}
+
+Generado por ISoT desde `deployments/`. No editar a mano: edita el modelo.
+{% if not models %}
+
+Este ámbito no declara `deployments/<id>.yaml`: no hay orden que listar.
+{% endif %}
+{% for model in models %}
+
+## Modelo `{{ model.id }}`{{ " — clúster `%s`" % model.cluster if model.cluster else "" }}
+
+Archivo: `{{ model.path }}`{{ " · status: %s" % model.status if model.status else "" }}
+{% if model.description %}
+
+{{ model.description }}
+{% endif %}
+{% if model.cycles %}
+
+> Hay ciclos de dependencias ({{ model.cycles | length }}); DEP-002 los detalla.
+> Los componentes atrapados en un ciclo van al final de su fase.
+{% for cycle in model.cycles %}
+> - {{ cycle | join(" → ") }} → {{ cycle[0] }}
+{% endfor %}
+{% endif %}
+{% for phase in model.phase_order %}
+{% set members = model.ordered | selectattr("phase", "equalto", phase) | list %}
+{% if members %}
+
+### {{ loop.index }}. Fase `{{ phase }}`
+
+| # | componente | herramienta | versión |{% if params.show_owner %} dueño |{% endif %} depende de |
+|---|---|---|---|{% if params.show_owner %}---|{% endif %}---|
+{% for component in members %}
+| {{ loop.index }} | `{{ component.id }}`{% if component.status %} ({{ component.status }}){% endif %} | {{ component.tool }} | {{ component.version or ("**sin fijar**" if component.tool in ["helm", "gitops"] else "—") }} |{% if params.show_owner %} {{ component.owner or "—" }} |{% endif %} {% if component.depends_on %}{{ component.depends_on | join(", ") }}{% else %}—{% endif %} |
+{% endfor %}
+{% for component in members if component.description %}
+- `{{ component.id }}`: {{ component.description }}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% if params.show_inputs and model.inputs %}
+
+### Entradas externas (de menor a mayor precedencia)
+
+La última de la lista pisa a las anteriores.
+
+| orden | entrada | tipo | origen |
+|---|---|---|---|
+{% for input in model.precedence %}
+| {{ loop.index }} | `{{ input.id }}` | {{ input.kind }} | {{ input.path or input.name or "—" }} |
+{% endfor %}
+{% endif %}
+{% endfor %}

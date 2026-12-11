@@ -19,6 +19,18 @@ def _arr(items: dict[str, Any], description: str) -> dict[str, Any]:
     return {"type": "array", "items": items, "description": description}
 
 
+def _status(scope: str) -> dict[str, Any]:
+    from isot.lifecycle import STATUSES
+
+    return {
+        "enum": list(STATUSES),
+        "description": (
+            f"Ciclo de vida de {scope} (opcional): template | draft | active | canary | deprecated. "
+            "La higiene la revisa LIFE-001."
+        ),
+    }
+
+
 def _obj(props: dict[str, Any], description: str, *, required: list[str] | None = None, extra: bool = True) -> dict[str, Any]:
     out: dict[str, Any] = {"type": "object", "description": description, "properties": props}
     if required:
@@ -127,6 +139,61 @@ def render_context_schema() -> dict[str, Any]:
         },
         "Pool MetalLB.",
     )
+    chart = _obj(
+        {
+            "name": _s("Release (charts[].name del cluster-template).", nullable=False),
+            "chart": _s("Nombre del chart."),
+            "repo": _s("Repo/registry del chart."),
+            "version": _s("Versión fijada (null si falta: K8S-VER-003)."),
+            "namespace": _s("Namespace del release."),
+            "order": {"type": ["integer", "number", "null"], "description": "Orden declarado en el template."},
+            "depends_on": _arr({"type": "string"}, "Releases de los que depende."),
+            "values_source": _s("ref | inline | missing."),
+            "values_strategy": _s("merge | replace (la que se aplicó)."),
+            "replace_keys": _arr({"type": "string"}, "Bloques reemplazados enteros."),
+            "has_override": {"type": ["boolean", "null"], "description": "El clúster declara values_overrides para este release."},
+            "values": {"type": "object", "description": "Values efectivos del release (sin secretos)."},
+            "error": _s("Problema al cargar los values, si hubo."),
+        },
+        "Release del cluster-template con su values efectivo.",
+    )
+    component = _obj(
+        {
+            "id": _s("Id del componente.", nullable=False),
+            "tool": _s("helm | gitops | kubectl | ansible."),
+            "phase": _s("bootstrap | day-1 | day-2 | cutover."),
+            "owner": _s("Controlador dueño (gitops, fleet, managedchart, helm, kubectl, ansible, manual)."),
+            "version": _s("Versión fijada del chart/imagen."),
+            "release": _s("Release del cluster-template, si aplica."),
+            "source": _s("Origen (chart, values, manifiesto, playbook)."),
+            "namespace": _s("Namespace."),
+            "depends_on": _arr({"type": "string"}, "Componentes de los que depende."),
+            "inputs": _arr({"type": "string"}, "Entradas externas que lo pisan (ids de inputs)."),
+            "hosts": _arr({"type": "string"}, "Hostnames del inventario."),
+            "groups": _arr({"type": "string"}, "Grupos de inventario (Ansible)."),
+            "status": _s("template | draft | active | canary | deprecated."),
+            "description": _s("Descripción."),
+        },
+        "Componente del modelo de despliegue.",
+    )
+    deployment = _obj(
+        {
+            "id": _s("Id (nombre del archivo).", nullable=False),
+            "path": _s("Ruta de deployments/<id>.yaml."),
+            "site": _s("Sitio."),
+            "cluster": _s("Clúster."),
+            "status": _s("template | draft | active | canary | deprecated."),
+            "description": _s("Descripción."),
+            "phases": _arr({"type": "object"}, "Fases declaradas con su depends_on."),
+            "phase_order": _arr({"type": "string"}, "Fases en orden topológico."),
+            "components": _arr(component, "Componentes tal como se declaran."),
+            "ordered": _arr(component, "Componentes en orden de aplicación (fases + depends_on)."),
+            "inputs": _arr({"type": "object"}, "Entradas externas declaradas."),
+            "precedence": _arr({"type": "object"}, "Entradas de menor a mayor precedencia."),
+            "cycles": {"type": "array", "description": "Ciclos de dependencias detectados (DEP-002)."},
+        },
+        "Modelo de despliegue (deployments/<sitio|clúster>.yaml).",
+    )
     cluster = _obj(
         {
             "name": _s("Nombre.", nullable=False),
@@ -164,6 +231,7 @@ def render_context_schema() -> dict[str, Any]:
             "members": _arr({"type": "string"}, "Hostnames de los devices del clúster."),
             "namespaces": _arr({"type": "string"}, "Namespaces conocidos."),
             "helm_values": {"type": "object", "description": "Values efectivos (template + values_overrides), sin secretos."},
+            "charts": _arr({"$ref": "#/$defs/chart"}, "Releases del cluster-template con su values efectivo."),
             "vms": _arr({"$ref": "#/$defs/device"}, "VMs KubeVirt alojadas en este clúster."),
             "path": _s("Ruta del YAML."),
             "raw": {"type": "object", "description": "YAML original (sin secretos)."},
@@ -215,11 +283,24 @@ def render_context_schema() -> dict[str, Any]:
             "clusters": _arr({"$ref": "#/$defs/cluster"}, "Clústeres del sitio."),
             "cluster": {"oneOf": [{"$ref": "#/$defs/cluster"}, {"type": "null"}], "description": "Clúster de la instancia (scope cluster) o null."},
             "vms": _arr({"$ref": "#/$defs/device"}, "VMs (del clúster si hay, si no del sitio)."),
+            "deployment": {
+                "oneOf": [{"$ref": "#/$defs/deployment"}, {"type": "null"}],
+                "description": "Modelo de despliegue del clúster (o del sitio si no hay uno por clúster); null si no existe deployments/.",
+            },
+            "deployments": _arr({"$ref": "#/$defs/deployment"}, "Modelos de despliegue del sitio."),
             "params": {"type": "object", "description": "template.params con los params de la instancia encima."},
             "instance": {"type": "object", "properties": {"id": _s("Id."), "site": _s("Sitio."), "cluster": _s("Clúster.")}},
             "template": {"type": "object", "properties": {"id": _s("Id."), "version": _s("Versión."), "scope": _s("Scope.")}},
         },
-        "$defs": {"site": site, "subnet": subnet, "device": device, "cluster": cluster},
+        "$defs": {
+            "site": site,
+            "subnet": subnet,
+            "device": device,
+            "cluster": cluster,
+            "chart": chart,
+            "component": component,
+            "deployment": deployment,
+        },
     }
 
 
@@ -254,6 +335,7 @@ def render_template_schema() -> dict[str, Any]:
             "where": {"type": "string", "description": "Filtro por item por defecto."},
             "params": {"type": "object", "description": "Parámetros con su valor por defecto."},
             "tags": {"type": "array", "items": {"type": "string"}},
+            "status": _status("este template de render"),
             "outputs": {"type": "array", "items": output, "minItems": 1},
             "output": output,
         },
@@ -272,6 +354,7 @@ def renders_config_schema() -> dict[str, Any]:
             "params": {"type": "object"},
             "enabled": {"type": "boolean"},
             "description": {"type": "string"},
+            "status": _status("esta instancia"),
         },
         "Instancia de render.",
         required=["template"],

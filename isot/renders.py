@@ -54,9 +54,9 @@ SAFE_SEGMENT = re.compile(r"^[A-Za-z0-9_@+=][A-Za-z0-9._@+=-]{0,120}$")
 MAX_FILES = 2000
 MAX_SOURCE_BYTES = 256 * 1024
 MAX_OUTPUT_BYTES = 4 * 1024 * 1024
-TEMPLATE_KEYS = {"id", "version", "description", "scope", "for_each", "where", "outputs", "output", "params", "tags"}
+TEMPLATE_KEYS = {"id", "version", "description", "scope", "for_each", "where", "outputs", "output", "params", "tags", "status"}
 OUTPUT_KEYS = {"template", "mode", "path", "for_each", "where", "header", "description"}
-INSTANCE_KEYS = {"id", "template", "site", "cluster", "target_dir", "dir", "params", "enabled", "description"}
+INSTANCE_KEYS = {"id", "template", "site", "cluster", "target_dir", "dir", "params", "enabled", "description", "status"}
 RENDERS_KEYS = {"version", "target_dir", "instances"}
 REMOVED_KEYS = {"targets", "default_target", "target"}
 SECRET_LINE_RE = re.compile(
@@ -509,6 +509,7 @@ def _cluster_dict(
     services = metallb.get("services") if isinstance(metallb.get("services"), dict) else {}
     vips = [str(x) for x in _list(metallb.get("vips"))] + [str(v) for v in services.values() if v]
     helm_values: dict[str, Any] = {}
+    charts: list[dict[str, Any]] = []
     if cluster.get("kind") == "kubernetes":
         try:
             from isot.rules.k8s import _cluster_values
@@ -516,6 +517,10 @@ def _cluster_dict(
             helm_values = redact(_cluster_values(ctx, cluster))
         except Exception:  # noqa: BLE001 - values ilegibles no rompen el contexto
             helm_values = {}
+        try:
+            charts = _cluster_charts(ctx, cluster)
+        except Exception:  # noqa: BLE001 - un template ilegible no rompe el contexto
+            charts = []
     hostnames = {
         str(n.get("hostname")).lower() for n in cluster.get("nodes") or [] if isinstance(n, dict) and n.get("hostname")
     }
@@ -557,10 +562,57 @@ def _cluster_dict(
         "members": [d["hostname"] for d in members],
         "namespaces": [str(x) for x in _list(cluster.get("namespaces_relevant") or cluster.get("namespaces"))],
         "helm_values": helm_values,
+        "charts": charts,
         "vms": vms,
         "path": _text(cluster.get("_path")),
         "raw": redact({k: v for k, v in cluster.items() if not str(k).startswith("_")}),
     }
+
+
+def _cluster_charts(ctx: Any, cluster: dict[str, Any]) -> list[dict[str, Any]]:
+    """Releases del cluster-template con su values **efectivo** (merge/replace aplicado)."""
+    from isot.helm import (
+        MERGE,
+        charts_from_doc,
+        load_chart_values,
+        merge_values,
+        override_entry,
+        overrides_for_release,
+        resolve_strategy,
+    )
+    from isot.inventory import abs_path
+
+    template = ctx.template_for(cluster)
+    if template is None:
+        return []
+    path = abs_path(ctx.root, str(template.get("_path") or ""))
+    out: list[dict[str, Any]] = []
+    for chart in charts_from_doc(template):
+        values, source, _rel, error = load_chart_values(path, chart)
+        base = values if isinstance(values, dict) else {}
+        override = overrides_for_release(cluster, chart["name"])
+        strategy, replace_keys = resolve_strategy(chart, override_entry(cluster, chart["name"]))
+        effective = (
+            merge_values(base, override, strategy=strategy, replace_keys=replace_keys) if override else base
+        )
+        out.append(
+            {
+                "name": chart["name"],
+                "chart": chart["chart"],
+                "repo": chart["repo"] or None,
+                "version": chart["version"] or None,
+                "namespace": chart["namespace"] or None,
+                "order": chart.get("order"),
+                "depends_on": list(chart.get("depends_on") or []),
+                "values_source": source,
+                "values_strategy": strategy or MERGE,
+                "replace_keys": list(replace_keys),
+                "has_override": override is not None,
+                "values": redact(effective if isinstance(effective, dict) else {}),
+                "error": error,
+            }
+        )
+    return out
 
 
 class ContextBuilder:
@@ -569,9 +621,18 @@ class ContextBuilder:
     def __init__(self, ctx: Any) -> None:
         self.ctx = ctx
         self._sites: dict[str, dict[str, Any]] = {}
+        self._deployments: Any = None
 
     def site_ids(self) -> list[str]:
         return [site.id for site in self.ctx.sites]
+
+    def deployments(self) -> Any:
+        """`deployments/*.yaml` del repo de datos (vacío si no hay carpeta)."""
+        if self._deployments is None:
+            from isot.deployments import load_deployments
+
+            self._deployments = load_deployments(self.ctx.root)
+        return self._deployments
 
     def site(self, site_id: str) -> dict[str, Any]:
         if site_id in self._sites:
@@ -632,6 +693,8 @@ class ContextBuilder:
         def device(hostname: Any) -> dict[str, Any] | None:
             return by_host.get(str(hostname).lower())
 
+        deployments = self.deployments()
+        chosen_deployment = deployments.for_scope(site_id, cluster)
         return {
             "context_version": CONTEXT_VERSION,
             "site": data["site"],
@@ -642,6 +705,10 @@ class ContextBuilder:
             "clusters": data["clusters"],
             "cluster": chosen,
             "vms": chosen["vms"] if chosen else data["vms"],
+            "deployment": chosen_deployment.to_dict() if chosen_deployment is not None else None,
+            "deployments": [
+                item.to_dict() for item in deployments.deployments if item.site in (None, site_id)
+            ],
             "params": copy.deepcopy(params or {}),
             "instance": instance or {},
             "template": template or {},
@@ -733,6 +800,11 @@ def parse_template(template_id: str, spec_text: str, files: dict[str, str], *, s
         err(f"scope={scope!r} inválido (site | cluster | device)")
     if spec.get("params") is not None and not isinstance(spec.get("params"), dict):
         err("params debe ser un mapa nombre: valor por defecto")
+    if spec.get("status") is not None and str(spec.get("status")).strip():
+        from isot.lifecycle import STATUSES, parse_status
+
+        if parse_status(spec.get("status")) is None:
+            err(f"status={spec['status']!r} inválido ({' | '.join(STATUSES)})")
     outputs = spec.get("outputs")
     if outputs is None and isinstance(spec.get("output"), dict):
         outputs = [spec["output"]]
@@ -851,6 +923,7 @@ class Instance:
     params: dict[str, Any] = field(default_factory=dict)
     enabled: bool = True
     description: str | None = None
+    status: str | None = None
     source: str = RENDERS_FILE
 
     def default_dir(self) -> str:
@@ -872,6 +945,7 @@ class Instance:
             "params": self.params,
             "enabled": self.enabled,
             "description": self.description,
+            "status": self.status,
             "source": self.source,
         }
 
@@ -901,6 +975,17 @@ def safe_rel_dir(value: Any, where: str) -> str:
     if text.split("/")[0] == ".git":
         raise RenderError(f"{where}: no se puede escribir en .git")
     return text
+
+
+def _instance_status(value: Any, label: str, errors: list[str]) -> str | None:
+    from isot.lifecycle import STATUSES, parse_status
+
+    if value is None or str(value).strip() == "":
+        return None
+    status = parse_status(value)
+    if status is None:
+        errors.append(f"{label}: status={value!r} desconocido ({' | '.join(STATUSES)})")
+    return status
 
 
 def _parse_instances(raw_list: Any, where: str, default_site: str | None, errors: list[str]) -> list[Instance]:
@@ -954,6 +1039,7 @@ def _parse_instances(raw_list: Any, where: str, default_site: str | None, errors
                 params=params,
                 enabled=raw.get("enabled", True) is not False,
                 description=_text(raw.get("description")),
+                status=_instance_status(raw.get("status"), label, errors),
                 source=where,
             )
         )

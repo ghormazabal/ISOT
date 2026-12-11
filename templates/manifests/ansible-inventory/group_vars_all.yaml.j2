@@ -1,0 +1,30 @@
+# Variables comunes del sitio {{ site.id }}.
+isot_site: {{ site.id }}
+{% if site.domain %}
+isot_domain: {{ site.domain }}
+{% endif %}
+{% if params.ansible_user %}
+ansible_user: {{ params.ansible_user }}
+{% endif %}
+ansible_python_interpreter: {{ params.ansible_python_interpreter }}
+{% if site.dns_servers %}
+isot_dns_servers: {{ site.dns_servers | to_json }}
+{% endif %}
+{% if site.dns_search %}
+isot_dns_search: {{ site.dns_search | to_json }}
+{% endif %}
+{% if site.ntp_servers %}
+isot_ntp_servers: {{ site.ntp_servers | to_json }}
+{% endif %}
+{% if site.http_proxy or site.https_proxy %}
+isot_proxy:
+{% if site.http_proxy %}
+  http: {{ site.http_proxy }}
+{% endif %}
+{% if site.https_proxy %}
+  https: {{ site.https_proxy }}
+{% endif %}
+{% if site.no_proxy %}
+  no_proxy: {{ site.no_proxy }}
+{% endif %}
+{% endif %}

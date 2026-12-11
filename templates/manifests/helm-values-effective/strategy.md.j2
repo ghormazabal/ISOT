@@ -1,0 +1,22 @@
+# Values efectivos de {{ cluster.site }}/{{ cluster.name }}
+
+Generado por ISoT desde el inventario. No editar a mano.
+
+{% if cluster.template_ref %}
+cluster-template: `{{ cluster.template_ref }}`
+{% else %}
+El clúster no declara `template_ref`: no hay releases que resolver.
+{% endif %}
+
+| release | chart | versión | values | estrategia | override |
+|---|---|---|---|---|---|
+{% for chart in cluster.charts %}
+| `{{ chart.name }}` | {{ chart.chart or "—" }} | {{ chart.version or "**sin fijar**" }} | {{ chart.values_source }} | {{ chart.values_strategy }}{% if chart.replace_keys %} (`{{ chart.replace_keys | join("`, `") }}`){% endif %} | {{ "sí" if chart.has_override else "no" }} |
+{% endfor %}
+{% for chart in cluster.charts if chart.error %}
+{% if loop.first %}
+
+## Problemas al resolver values
+{% endif %}
+- `{{ chart.name }}`: {{ chart.error }}
+{% endfor %}

@@ -879,6 +879,7 @@ isot schemas   [--check | --write]          # JSON Schema del repo de datos (sch
 isot ingest status --repo DIR --source FUENTE
 isot xref      [--repo DIR | --repo-id ID] [--against DIR|ID]   # capas de layers.yaml vs inventario (solo lectura)
 isot drift     [--repo DIR | --repo-id ID] [--status managed|drifted|manual|missing]
+isot deployments [--repo DIR | --repo-id ID] [--format json]   # orden de aplicación de deployments/
 isot leakcheck                              # repo de la herramienta
 ```
 

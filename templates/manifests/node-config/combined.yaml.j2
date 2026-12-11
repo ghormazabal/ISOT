@@ -1,0 +1,8 @@
+{% import "macros.j2" as m %}
+{% if not items %}
+# params.batches está vacío: declara los lotes en la instancia de renders.yaml.
+{% endif %}
+{% for batch in items %}
+---
+{{ m.nodeconfig(batch, cluster, params) | trim }}
+{% endfor %}

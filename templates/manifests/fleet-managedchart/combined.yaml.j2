@@ -1,0 +1,5 @@
+{% import "macros.j2" as m %}
+{% for chart in items %}
+---
+{{ m.managedchart(chart, cluster, params) | trim }}
+{% endfor %}

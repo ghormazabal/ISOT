@@ -48,6 +48,16 @@
             ],
             "description": "Clúster al que pertenece la capa."
           },
+          "status": {
+            "enum": [
+              "template",
+              "draft",
+              "active",
+              "canary",
+              "deprecated"
+            ],
+            "description": "Ciclo de vida de esta capa (opcional, por defecto active): template (plantilla para clonar), draft (borrador; LIFE-001 avisa pasados 90 días), active, canary o deprecated."
+          },
           "sources": {
             "type": "array",
             "items": {

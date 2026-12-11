@@ -18,6 +18,7 @@ USAGE = """uso: isot <comando> [opciones]
   schemas     JSON Schema del repo de datos: --repo DIR, --check, --write
   xref        cruza las capas de layers.yaml con el inventario (--against otro repo: solo lectura)
   drift       archivos gestionados/manuales/desfasados y capturas de estado observado
+  deployments orden de aplicación declarado en deployments/ (fases, componentes, entradas)
 """
 
 
@@ -116,6 +117,10 @@ def main(argv: list[str] | None = None) -> int:
         from isot import drift
 
         return int(drift.main(rest))
+    if command == "deployments":
+        from isot import deployments
+
+        return int(deployments.main(rest))
     print(f"comando desconocido: {command}", file=sys.stderr)
     print(USAGE, file=sys.stderr)
     return 2

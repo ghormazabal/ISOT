@@ -1,0 +1,15 @@
+# VMs del sitio {{ site.id }} (KubeVirt u otro hipervisor documentado).
+isot_host_type: vm
+{% set hosts = devices | selectattr("kind", "equalto", "vm") | list %}
+isot_vm_count: {{ hosts | length }}
+{% set ns = namespace(clusters=[]) %}
+{% for host in hosts if host.hypervisor and host.hypervisor.cluster is defined %}
+{% set ns.clusters = ns.clusters + [host.hypervisor.cluster] %}
+{% endfor %}
+{% if ns.clusters %}
+isot_hypervisor_clusters: {{ ns.clusters | unique | sort | list | to_json }}
+{% endif %}
+{% set networks = hosts | map(attribute="interfaces") | flatten | map(attribute="network") | reject("none") | unique | sort | list %}
+{% if networks %}
+isot_vm_networks: {{ networks | to_json }}
+{% endif %}

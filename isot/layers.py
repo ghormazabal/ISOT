@@ -81,6 +81,8 @@ class Layer:
     description: str | None = None
     site: str | None = None
     cluster: str | None = None
+    status: str | None = None
+    discovered: bool = False
     sources: list[LayerSource] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -90,6 +92,8 @@ class Layer:
             "description": self.description,
             "site": self.site,
             "cluster": self.cluster,
+            "status": self.status,
+            "discovered": self.discovered,
             "sources": [
                 {"id": s.id, "dialect": s.dialect, "path": s.path, "site": s.site, "cluster": s.cluster}
                 for s in self.sources
@@ -211,7 +215,53 @@ def load_layers(root: Path) -> LayersConfig:
             _parse_observed(root, data.get("observed"), cfg)
     cfg.observed.extend(_discover_observed(root, {item.path for item in cfg.observed}))
     cfg.observed.sort(key=lambda item: item.id)
+    discovered = _discover_deployments(root, {source.path for source in cfg.sources})
+    if discovered is not None:
+        cfg.layers.append(discovered)
     return cfg
+
+
+def _layer_status(value: Any, where: str, cfg: LayersConfig) -> str | None:
+    from isot.lifecycle import STATUSES, parse_status
+
+    if value is None or str(value).strip() == "":
+        return None
+    status = parse_status(value)
+    if status is None:
+        cfg.errors.append(f"{where}={value!r} desconocido ({' | '.join(STATUSES)})")
+    return status
+
+
+def _discover_deployments(root: Path, covered: set[str]) -> Layer | None:
+    """`deployments/*.yaml` entra como capa `model`: sus hostnames y grupos los cruza XREF-001."""
+    from isot.deployments import DEPLOYMENTS_DIR, load_deployments
+
+    sources: list[LayerSource] = []
+    for deployment in load_deployments(root).deployments:
+        if deployment.path in covered or any(
+            deployment.path.startswith(item.rstrip("/") + "/") for item in covered
+        ):
+            continue
+        sources.append(
+            LayerSource(
+                id=deployment.id,
+                dialect="model",
+                path=deployment.path,
+                layer=DEPLOYMENTS_DIR,
+                site=deployment.site,
+                cluster=deployment.cluster,
+                description=deployment.description,
+            )
+        )
+    if not sources:
+        return None
+    return Layer(
+        id=DEPLOYMENTS_DIR,
+        path=DEPLOYMENTS_DIR,
+        description="Modelo de despliegue (descubierto)",
+        discovered=True,
+        sources=sources,
+    )
 
 
 def _parse_layers(root: Path, raw: Any, cfg: LayersConfig) -> None:
@@ -246,6 +296,7 @@ def _parse_layers(root: Path, raw: Any, cfg: LayersConfig) -> None:
             description=_text(item.get("description")),
             site=_text(item.get("site")),
             cluster=_text(item.get("cluster")),
+            status=_layer_status(item.get("status"), f"{where}.status", cfg),
         )
         _parse_sources(root, item.get("sources"), layer, cfg)
         cfg.layers.append(layer)

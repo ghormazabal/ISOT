@@ -1,0 +1,27 @@
+# Un ManagedChart (Fleet) por release del clúster: el chart lo reconcilia el
+# controlador de flota, así que un cambio manual en el clúster se revierte.
+# El values que se escribe es el efectivo (merge/replace ya resuelto).
+id: fleet-managedchart
+version: 1
+description: ManagedChart (Fleet) por release del cluster-template
+scope: cluster
+tags: [kubernetes, helm, fleet, gitops]
+for_each: "cluster.charts"
+where: "not item.error"
+params:
+  api_version: fleet.cattle.io/v1alpha1
+  # Namespace donde vive el ManagedChart (no el del release).
+  namespace: fleet-default
+  # Selector de clústeres de la flota: etiqueta → valor.
+  cluster_selector:
+    isot.local/cluster: ""
+  # Incluir el values efectivo dentro del ManagedChart.
+  inline_values: true
+outputs:
+  - template: managedchart.yaml.j2
+    mode: per_item
+    path: "{{ item.name }}.yaml"
+  - template: combined.yaml.j2
+    mode: single
+    path: "managedcharts.yaml"
+    description: Los mismos ManagedChart en un único YAML multi-documento.

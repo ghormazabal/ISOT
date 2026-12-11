@@ -35,6 +35,8 @@ Guía para personas: [docs/renders/GUIDE.md](../renders/GUIDE.md). Esquemas:
   manifest-templates/<id>/
     template.yaml                   # spec
     *.j2                            # Jinja2 (salidas y macros)
+  layers.yaml                       # (opcional) capas externas (§9.1)
+  deployments/<sitio|clúster>.yaml  # (opcional) modelo de despliegue (§10.1)
   rendered/…                        # salida (mismo repo), con .isot-render.json
 ```
 
@@ -80,8 +82,11 @@ Filtros añadidos: `ip_address` (`10.0.0.5/24`→`10.0.0.5`), `prefixlen`,
 | `subnets[]` | `name, cidr, vlan, gateway, purpose…` |
 | `devices[]` | Equipos del sitio; **solo los miembros del clúster** si la instancia tiene `cluster` |
 | `site_devices[]` | Todos los equipos del sitio |
-| `cluster` | `None` o `name, site, kind, distro, version, template_ref, pod_cidr, service_cidr, cni, nads[], metallb{version, mode, pools[], services}, vips, nodes[], members[], namespaces[], helm_values, vms[], path, raw` |
+| `cluster` | `None` o `name, site, kind, distro, version, template_ref, pod_cidr, service_cidr, cni, nads[], metallb{version, mode, pools[], services}, vips, nodes[], members[], namespaces[], helm_values, charts[], vms[], path, raw` |
+| `cluster.charts[]` | Un elemento por release del cluster-template: `name, chart, repo, version, namespace, order, depends_on[], values_source, values_strategy, replace_keys[], has_override, values, error`. `values` es el **efectivo** (merge/replace ya resuelto, sin secretos); usa `chart['values']`, no `chart.values` |
 | `clusters[]`, `vms[]` | Clústeres del sitio; VMs (del clúster si hay) |
+| `deployment` | `None` o el modelo de despliegue del clúster (o del sitio si no hay uno por clúster): `id, path, site, cluster, status, description, phases[], phase_order[], components[], ordered[], inputs[], precedence[], cycles[]` (§10) |
+| `deployments[]` | Todos los modelos de despliegue del sitio |
 | `params`, `instance`, `template` | Params efectivos; `{id, …}` de la instancia y del template |
 | `item`, `index` | En `per_item` |
 | `items` | En `single` si hay `for_each` |
@@ -314,7 +319,95 @@ descubre por convención en `observed/<sitio>/<clúster>/<release>.yaml`. ISoT
 la compara con el overlay declarado (respetando `values_strategy`) y reporta
 las diferencias por ruta de clave: `DRIFT-OBS-001` (aviso).
 
-## 10. Reglas
+## 10. Modelo de despliegue, `resource-policy: keep` y ciclo de vida
+
+También **opcional**: sin estos archivos nada cambia.
+
+### 10.1 `deployments/<sitio|clúster>.yaml`
+
+El inventario dice qué hay; el modelo de despliegue dice **cómo se aplica**:
+con qué herramienta, quién lo reconcilia, en qué orden y qué entradas
+externas pueden pisar al repo (schema: `schemas/deployments.schema.json`).
+
+```yaml
+version: 1
+id: lab1-apps                  # por defecto, el nombre del archivo
+site: lab1
+cluster: lab1-apps             # omítelo para un modelo de sitio
+status: active                 # §10.3
+phases:
+  - {id: bootstrap}
+  - {id: day-1, depends_on: [bootstrap]}
+  - {id: cutover, depends_on: [day-1]}
+inputs:                        # entradas externas, de menor a mayor precedencia
+  - {id: versiones, kind: file-txt, path: deployments/inputs/versions.txt, precedence: 10}
+  - {id: alcance, kind: file-conf, path: deployments/inputs/scope.conf, precedence: 20}
+  - {id: tag, kind: ci-var, name: IMAGE_TAG, precedence: 30}
+components:
+  - id: base
+    tool: ansible              # helm | gitops | kubectl | ansible
+    phase: bootstrap
+    owner: ansible             # controlador dueño: quién revierte un cambio manual
+    hosts: [LAB1-NODE001]      # hostnames del inventario (los cruza XREF-001)
+    groups: [workers]
+  - id: ingress
+    tool: helm
+    phase: day-1
+    owner: managedchart        # gitops | fleet | managedchart | helm | kubectl | ansible | manual
+    release: ingressNginx      # release del cluster-template
+    version: "4.11.3"          # fíjala: DEP-003 avisa si falta o dice «latest»
+    depends_on: [base]
+    inputs: [versiones]
+```
+
+Fases conocidas: `bootstrap`, `day-1`, `day-2`, `cutover`. El orden de
+aplicación es topológico: primero las fases (lo declarado en `phases`, o el
+orden canónico) y dentro de cada fase los `depends_on` entre componentes.
+
+`deployments/*.yaml` entra además como capa `model` descubierta, así que
+`XREF-001` cruza sus hostnames y grupos con el inventario sin declarar nada
+en `layers.yaml`.
+
+Reglas: `DEP-001` (referencia rota o archivo inválido; aviso si se depende de
+una fase posterior), `DEP-002` (ciclo), `DEP-003` (versión sin fijar),
+`DEP-004` (entrada externa inexistente o precedencia ambigua).
+
+Templates que lo usan: `gitops-bundle` (un `Application`-like por componente
+`tool: gitops`), `apply-checklist` (checklist Markdown del orden) y los
+grupos extra de `ansible-inventory`. CLI: `isot deployments --repo <repo>`
+(texto o `--format json`).
+
+### 10.2 `helm.sh/resource-policy: keep`
+
+Un recurso marcado `keep` no se borra cuando el release deja de declararlo.
+`K8S-KEEP-001` (aviso) lo detecta en dos sitios: un bloque del values
+efectivo con `keep` (o `resourcePolicy: keep`) y `enabled: false`, y un
+documento YAML con la anotación en una fuente `k8s` de `layers.yaml` o en una
+carpeta de salida de renders que esté apagado en sí mismo (`enabled: false`,
+`spec.suspend: true`, `spec.paused: true`) o cuyo release coincida con un
+bloque apagado en los values. Lo que queda en el clúster hay que limpiarlo a
+mano: ISoT solo avisa.
+
+### 10.3 `status` (ciclo de vida)
+
+Campo opcional en clúster, cluster-template, `template.yaml` de un render,
+instancia de `renders.yaml`, capa de `layers.yaml`, `deployments/<id>.yaml` y
+sus componentes:
+
+| status | significado |
+|---|---|
+| `template` | plantilla para clonar; no es un despliegue real |
+| `draft` | borrador en curso |
+| `active` | en uso (igual que no declarar nada) |
+| `canary` | variante en validación (un lote, un nodo) |
+| `deprecated` | se va a retirar; no debería quedar referenciado |
+
+`LIFE-001` (aviso) revisa la higiene: `draft` con más de 90 días (por la
+fecha del último commit del archivo; sin git no se marca nada), `template` o
+`*-TEMPLATE.*` que nadie usa, `deprecated` todavía referenciado y carpetas
+junto a las capas que `layers.yaml` no declara (`otros/`, `misc/`…).
+
+## 11. Reglas
 
 - `IDX-001` aviso: índice commiteado ausente o desactualizado (ejecuta `isot index`).
 - `REN-001` error: `renders.yaml` inválido, sitio/template/clúster
@@ -326,3 +419,7 @@ las diferencias por ruta de clave: `DRIFT-OBS-001` (aviso).
   defaults del chart (§9.2).
 - `XREF-001` aviso: una capa de `layers.yaml` no coincide con el inventario (§9.1).
 - `DRIFT-OBS-001` aviso: una captura observada difiere del overlay declarado (§9.3).
+- `DEP-001` error / aviso, `DEP-002` error, `DEP-003` y `DEP-004` avisos: modelo
+  de despliegue incoherente (§10.1).
+- `K8S-KEEP-001` aviso: recurso `keep` apagado que queda huérfano (§10.2).
+- `LIFE-001` aviso: higiene del ciclo de vida (§10.3).

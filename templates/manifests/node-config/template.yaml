@@ -1,0 +1,30 @@
+# Un CR genérico de ajuste de nodos por lote (batch) o canario: el apiVersion y
+# el kind son parámetros, y los nodos salen del inventario (hosts del lote) o
+# del selector que declare el lote.
+id: node-config
+version: 1
+description: CR de ajuste de nodos por lote/canario (sysctl, kernel args, labels)
+scope: cluster
+tags: [kubernetes, nodos, canary]
+for_each: "params.batches"
+params:
+  api_version: config.example.org/v1alpha1
+  kind: NodeConfig
+  namespace: ""
+  # Lista de lotes. Cada elemento:
+  #   name: nombre del lote (p.ej. canary, lote-1)
+  #   status: canary | active | draft (informativo, va como etiqueta)
+  #   hosts: hostnames del inventario a los que aplica
+  #   selector: mapa de etiquetas de nodo (alternativa a hosts)
+  #   sysctls: mapa clave → valor
+  #   kernel_args: lista de parámetros de arranque
+  #   labels: etiquetas a poner en los nodos
+  batches: []
+outputs:
+  - template: nodeconfig.yaml.j2
+    mode: per_item
+    path: "{{ item.name }}.yaml"
+  - template: combined.yaml.j2
+    mode: single
+    path: "node-configs.yaml"
+    description: Los mismos CR en un único YAML multi-documento.

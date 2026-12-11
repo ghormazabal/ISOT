@@ -1,0 +1,17 @@
+# Checklist de orden de aplicación en Markdown, salido de deployments/<id>.yaml:
+# fases en orden topológico y, dentro de cada fase, los componentes ordenados
+# por depends_on. Es el runbook como dato, no como prosa.
+id: apply-checklist
+version: 1
+description: Checklist de orden de aplicación (fases y componentes) del modelo de despliegue
+scope: site
+tags: [deployments, orden, checklist]
+params:
+  # Mostrar la tabla de precedencia de entradas externas.
+  show_inputs: true
+  # Mostrar la columna del controlador dueño (quién revierte un cambio manual).
+  show_owner: true
+outputs:
+  - template: checklist.md.j2
+    mode: single
+    path: "apply-checklist.md"

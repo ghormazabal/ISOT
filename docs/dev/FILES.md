@@ -39,6 +39,9 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `helm.py` | Charts/values de cluster-templates, estrategia `merge`/`replace` y diff values clúster vs template | `charts_from_doc`, `load_chart_values`, `merge_values`, `resolve_strategy`, `dropped_keys`, `cluster_values_diff`, `collect_chart_issues` |
 | `layers.py` | `layers.yaml`: capas y fuentes externas, parsers por dialecto, inventario canónico, cruce XREF y comparación entre repos (`isot xref`) | `load_layers`, `extract_all`, `classify`, `canonical_from_root`, `cross_check`, `xref_report`, `shared_values`, `compare_repos`, `main` |
 | `drift.py` | Deriva ampliada (`isot drift`): archivos `managed`/`drifted`/`manual`/`missing` y declarado vs estado observado | `classify_files`, `declared_values`, `diff_values`, `observed_diffs`, `drift_report`, `main` |
+| `deployments.py` | Modelo de despliegue (`deployments/<sitio\|clúster>.yaml`): componentes, herramienta, dueño, fases, `depends_on`, entradas externas y orden topológico (`isot deployments`) | `load_deployments`, `Deployment`, `Component`, `Input`, `phase_sequence`, `phase_cycles`, `ordered_components`, `precedence_order`, `ambiguous_precedence`, `unpinned_version`, `deployments_report`, `main` |
+| `lifecycle.py` | `status` (template/draft/active/canary/deprecated), fecha del último commit de un archivo e higiene del repo | `parse_status`, `last_commit_date`, `age_in_days`, `collect_entities`, `scan`, `STATUSES`, `DRAFT_MAX_DAYS` |
+| `keep.py` | Recursos con `helm.sh/resource-policy: keep` apagados en values o manifiestos | `has_keep`, `is_disabled`, `disabled_keep_blocks`, `disabled_blocks`, `scan_manifests`, `orphan_reason`, `KeepDoc`, `Folder` |
 | `links.py` | Detalle de una conexión del grafo (y su diff entre refs) | `link_details`, `diff_details`, `view_from_tree`, `view_from_snapshot` |
 | `cabling.py` | Política de cableado (`connection_rules`) y elección de leafs/puertos | `infer_policy`, `load_or_infer`, `pick_pair`, `check_device`, `collect_connection_warnings` |
 | `allocator.py` | IPAM, hostnames y puertos deterministas para wizards | `next_ip`, `next_hostname`, `next_port`, `parse_hostname`, `HostnamePlan`, `IpPlan` |
@@ -56,8 +59,10 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `context.py` | Snapshot de inventario para reglas | `RuleContext`, `load_context` |
 | `evaluate.py` | Ejecuta las reglas, overrides, remediaciones, agrupación por sitio, por ref y diff | `evaluate`, `evaluate_ref`, `evaluate_overlay`, `diff_findings`, `scope_findings`, `payload` |
 | `inventory.py` | Reglas INV-* (IP, hostname, puerto, refs, cableado, Helm, schema, overrides) | `rule_ip`, `rule_ref`, `rule_cabling`, `collect_integrity_findings` |
-| `k8s.py` | Reglas K8S-* (CP, CIDRs, MetalLB, MTU, NAD, EOL, skew, charts, values `replace`) | `rule_cp_count`, `rule_cidrs`, `rule_metallb`, `rule_nad`, `rule_k8s_eol`, `rule_values_replace`, `_cluster_values` |
-| `layers.py` | XREF-001 (capas vs inventario) y DRIFT-OBS-001 (declarado vs observado) | `rule_xref`, `rule_observed_drift` |
+| `k8s.py` | Reglas K8S-* (CP, CIDRs, MetalLB, MTU, NAD, EOL, skew, charts, values `replace`, `resource-policy: keep`) | `rule_cp_count`, `rule_cidrs`, `rule_metallb`, `rule_nad`, `rule_k8s_eol`, `rule_values_replace`, `rule_resource_policy_keep`, `_cluster_values` |
+| `layers.py` | XREF-001 (capas vs inventario) y DRIFT-OBS-001 (declarado vs observado) | `rule_xref`, `rule_observed_drift`, `layers_config` |
+| `deployments.py` | DEP-001 … DEP-004: referencias rotas, ciclos, versiones sin fijar y entradas externas del modelo de despliegue | `rule_deployment_refs`, `rule_deployment_cycles`, `rule_deployment_versions`, `rule_deployment_inputs` |
+| `lifecycle.py` | LIFE-001: higiene del `status` (borradores viejos, plantillas sin usar, `deprecated` en uso, carpetas de capas sin declarar) | `rule_lifecycle` |
 | `index.py` | IDX-001: índice commiteado ausente o desactualizado | `rule_index_fresh` |
 | `renders.py` | REN-001, REN-002, K8S-NAD-002 | `rule_render_errors`, `rule_render_secrets`, `rule_nad_leaf_trunk` |
 | `ingest.py` | ING-* y secretos en el inventario | `rule_ingest_format`, `rule_ingest_gaps`, `rule_secrets` |
@@ -123,9 +128,9 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 |---|---|
 | `templates/sites/` | Plantillas de sitio (edge, cloud) del wizard «Nuevo sitio» |
 | `templates/cluster-templates/` | Biblioteca de cluster-templates (fallback) |
-| `templates/manifests/` | Templates de render incluidos (solo lectura): `netplan-node`, `netplan-per-interface`, `multus-nad`, `metallb-pools`, `core-namespaces` |
-| `schemas/` | JSON Schema generados (`isot schemas --write`); `render-*.schema.json`, `renders.schema.json`, `layers.schema.json` |
-| `examples/demo-repo/` | Inventario ficticio (base de `isot demo` y de los tests), con `renders.yaml` y `manifest-templates/chrony-conf` |
+| `templates/manifests/` | Templates de render incluidos (solo lectura): `netplan-node`, `netplan-per-interface`, `multus-nad`, `metallb-pools`, `core-namespaces`, `helm-values-effective`, `fleet-managedchart`, `gitops-bundle`, `ansible-inventory`, `containerd-registries`, `storage-class`, `node-config`, `apply-checklist` (ver su `README.md`) |
+| `schemas/` | JSON Schema generados (`isot schemas --write`); `render-*.schema.json`, `renders.schema.json`, `layers.schema.json`, `deployments.schema.json` |
+| `examples/demo-repo/` | Inventario ficticio (base de `isot demo` y de los tests), con `renders.yaml`, `manifest-templates/chrony-conf` y `deployments/site1-apps.yaml` |
 | `examples/messy-source/` | Ejemplo de ingesta: `source/` desordenado → `expected-repo/` |
 | `scripts/serve.sh` | Instala, construye el frontend y sirve en 127.0.0.1:8000 (`--edit`, `--config`, `--repo`) |
 | `scripts/dev.sh` | API :8000 + Vite :5173 con recarga |

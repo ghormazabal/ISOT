@@ -18,12 +18,16 @@ MAX_FINDINGS = 50
 MAX_PATHS_SHOWN = 5
 
 
-def _config(ctx: RuleContext) -> Any:
+def layers_config(ctx: RuleContext) -> Any:
+    """`layers.yaml` cargado una vez por evaluación (lo comparten varias reglas)."""
     cached = getattr(ctx, "_layers_config", None)
     if cached is None:
         cached = load_layers(ctx.root)
         setattr(ctx, "_layers_config", cached)
     return cached
+
+
+_config = layers_config
 
 
 def _graph_site(site: str | None) -> str | None:

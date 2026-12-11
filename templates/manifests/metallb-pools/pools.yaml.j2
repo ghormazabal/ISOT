@@ -23,5 +23,23 @@ spec:
 {% if pool.l2_interfaces %}
   interfaces: {{ pool.l2_interfaces | to_json }}
 {% endif %}
+{% else %}
+---
+apiVersion: metallb.io/v1beta1
+kind: BGPAdvertisement
+metadata:
+  name: {{ pool.name }}
+  namespace: {{ params.namespace }}
+spec:
+  ipAddressPools: [{{ pool.name }}]
+{% if params.bgp_aggregation_length %}
+  aggregationLength: {{ params.bgp_aggregation_length }}
+{% endif %}
+{% if params.bgp_communities %}
+  communities: {{ params.bgp_communities | to_json }}
+{% endif %}
+{% if params.bgp_local_pref is not none %}
+  localPref: {{ params.bgp_local_pref }}
+{% endif %}
 {% endif %}
 {% endfor %}

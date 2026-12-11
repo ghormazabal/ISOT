@@ -20,6 +20,16 @@
       ],
       "description": "kubernetes, ceph, ... (solo kubernetes entra en la vista Kubernetes y en las reglas K8S-*)."
     },
+    "status": {
+      "enum": [
+        "template",
+        "draft",
+        "active",
+        "canary",
+        "deprecated"
+      ],
+      "description": "Ciclo de vida de este clúster (opcional, por defecto active): template (plantilla para clonar), draft (borrador; LIFE-001 avisa pasados 90 días), active, canary o deprecated."
+    },
     "template_ref": {
       "anyOf": [
         {

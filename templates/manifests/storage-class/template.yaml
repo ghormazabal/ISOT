@@ -1,0 +1,26 @@
+# StorageClass del clúster. Cada clase se declara en params.classes, así que el
+# template no asume ningún proveedor de almacenamiento concreto.
+id: storage-class
+version: 1
+description: StorageClass por cada clase declarada en params.classes
+scope: cluster
+tags: [kubernetes, almacenamiento]
+for_each: "params.classes"
+params:
+  # Lista de clases. Cada elemento:
+  #   name: nombre de la StorageClass
+  #   provisioner: provisionador (p.ej. example.invalid/csi)
+  #   default: true para marcarla como clase por defecto
+  #   reclaim_policy: Delete | Retain
+  #   volume_binding_mode: Immediate | WaitForFirstConsumer
+  #   allow_expansion: true | false
+  #   parameters: mapa de parámetros del provisionador
+  classes: []
+outputs:
+  - template: storageclass.yaml.j2
+    mode: per_item
+    path: "{{ item.name }}.yaml"
+  - template: combined.yaml.j2
+    mode: single
+    path: "storage-classes.yaml"
+    description: Las mismas clases en un único YAML multi-documento.

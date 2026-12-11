@@ -1,0 +1,29 @@
+{% macro managedchart(chart, cluster, params) %}
+apiVersion: {{ params.api_version }}
+kind: ManagedChart
+metadata:
+  name: {{ cluster.name }}-{{ chart.name | lower }}
+  namespace: {{ params.namespace }}
+spec:
+  chart: {{ chart.chart or chart.name }}
+{% if chart.repo %}
+  repoName: {{ chart.repo }}
+{% endif %}
+{% if chart.version %}
+  version: {{ chart.version }}
+{% else %}
+  # sin versión fijada en el cluster-template (K8S-VER-003): el chart puede moverse
+{% endif %}
+  releaseName: {{ chart.name }}
+  defaultNamespace: {{ chart.namespace or chart.name }}
+  targets:
+    - clusterSelector:
+        matchLabels:
+{% for key, value in params.cluster_selector.items() %}
+          {{ key }}: {{ value or cluster.name }}
+{% endfor %}
+{% if params.inline_values and chart["values"] %}
+  values:
+{{ chart["values"] | to_yaml | indent(4, true) }}
+{% endif %}
+{% endmacro %}

@@ -12,6 +12,16 @@
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
       "description": "Igual al nombre de la carpeta; lo citan los clústeres en template_ref."
     },
+    "status": {
+      "enum": [
+        "template",
+        "draft",
+        "active",
+        "canary",
+        "deprecated"
+      ],
+      "description": "Ciclo de vida de este template (opcional, por defecto active): template (plantilla para clonar), draft (borrador; LIFE-001 avisa pasados 90 días), active, canary o deprecated."
+    },
     "version": {
       "type": [
         "string",

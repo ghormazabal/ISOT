@@ -88,7 +88,8 @@ remediation:
 | K8S-ST-001 | `add_device`: nodos (rol de los workers) hasta igualar las réplicas. |
 | K8S-CP-002 (mismo par de leafs) | `add_device` de un leaf (`device_kind: network`, rol de los leafs actuales) + `followup`: reconectar un control plane o hacer dual-home. El leaf nace sin servidores, con IP de gestión y loopback nuevas. |
 | K8S-CP-002 (mismo hypervisor), K8S-VER-*, K8S-NET-001, K8S-LB-001, K8S-NAD-001, K8S-NAD-002, K8S-TPL-001 | `open_entity` del clúster. |
-| K8S-CNI-001, K8S-VAL-001, DRIFT-OBS-001 | `open_entity` con `target: values` (el arreglo vive en los values del clúster). |
+| K8S-CNI-001, K8S-VAL-001, K8S-KEEP-001, DRIFT-OBS-001 | `open_entity` con `target: values` (el arreglo vive en los values del clúster). |
+| DEP-001 … DEP-004, LIFE-001 | `open_entity` del clúster (o del sitio si el hallazgo no tiene clúster). El modelo y el `status` se editan en el YAML. |
 | XREF-001 | `open_entity` del sitio (o del clúster si la capa declara uno). La capa se corrige fuera de ISoT. |
 | K8S-VER-003, INV-HELM-001 (templates) | `open_entity` del template. |
 | INV-* de device / sitio | `open_entity` del device o del sitio. |
@@ -124,9 +125,15 @@ conserva al salir de Editar y al recargar.
 | K8S-VER-002 | warning | Desfase de más de una minor template vs clúster. | override o alinea versiones |
 | K8S-VER-003 | warning | Charts del template sin `version` fijada. | override o fija `charts[].version` |
 | K8S-VAL-001 | warning | Un override con `values_strategy: replace` (o un bloque de `replace_keys`, p. ej. `customValues`) omite claves hermanas que sí están en los defaults del chart: se pierden en el values efectivo. | override, repite las claves hermanas o pasa a `values_strategy: merge` |
+| K8S-KEEP-001 | warning | Un recurso con `helm.sh/resource-policy: keep` queda deshabilitado o borrado en el YAML (bloque de values con `enabled: false`, manifiesto `suspend`/`paused` de una capa `k8s` o de la salida de renders): Helm no lo borra y el objeto queda huérfano en el clúster. | override en el clúster, o planifica la limpieza manual (o quita la anotación antes de apagarlo) |
 | K8S-TPL-001 | info | Clúster sin `template_ref`. | override o enlaza template |
 | XREF-001 | warning | Una capa de `layers.yaml` usa una IP fuera de las subredes conocidas, un CIDR o VLAN inexistente, un hostname desconocido o un endpoint de syslog/NTP/DNS distinto del canónico (`topology.services`); también si el mismo endpoint tiene valores distintos entre capas. Incluye los errores de formato de `layers.yaml`. | override en el sitio, o alinea la capa (o el inventario) |
 | DRIFT-OBS-001 | warning | Una captura de estado observado (`observed:` en `layers.yaml` o `observed/<sitio>/<clúster>/<release>.yaml`) difiere del overlay declarado: hay ediciones hechas fuera de git. | lleva el cambio al overlay o borra la captura |
+| DEP-001 | error / warning | El modelo de despliegue (`deployments/<sitio\|clúster>.yaml`) cita algo que no existe: sitio, clúster, fase, componente de `depends_on` o release del cluster-template; también los errores de formato del archivo. Warning si un componente depende de otro de una fase posterior. | override en el clúster, o corrige la referencia |
+| DEP-002 | error | Ciclo de dependencias entre componentes (o entre fases) del modelo de despliegue: no hay orden de aplicación posible. | quita un `depends_on` o mueve el componente de fase |
+| DEP-003 | warning | Componente `helm`/`gitops` sin `version` fijada o con una que no fija nada (`latest`, `main`, `stable`…). | override o fija `version` |
+| DEP-004 | warning | Entrada externa que no existe (`inputs` sin declarar, archivo ausente, `ci-var` sin `name`) o precedencia ambigua (`precedence` repetida o sin declarar). | declara la entrada con su `path`/`name` y un `precedence` distinto |
+| LIFE-001 | warning | Higiene del ciclo de vida: `status: draft` con más de 90 días (fecha del último commit del archivo), `status: template` o `*-TEMPLATE.*` que nadie usa, `status: deprecated` todavía referenciado, o carpeta junto a las capas que `layers.yaml` no declara. | pasa el borrador a `active`, borra lo que no se usa, saca las referencias a lo deprecated o declara la carpeta |
 | INV-IP-001 | error | IPs duplicadas (sitio o address_space). | no silenciar salvo anycast documentado |
 | INV-HOST-001 | error | Hostname duplicado en un sitio. | — |
 | INV-PORT-001 | error | Puerto duplicado en un peer. | — |
@@ -147,4 +154,6 @@ Las reglas `ING-*` y el formato de `_ingest/` se describen en
 [docs/llm/INGEST.md](llm/INGEST.md); las `REN-*` y el formato de los renders en
 [docs/renders/GUIDE.md](renders/GUIDE.md) y [docs/llm/RENDERS.md](llm/RENDERS.md).
 `XREF-001`, `DRIFT-OBS-001`, `layers.yaml` y las estrategias `merge`/`replace`
-de values están en [docs/llm/RENDERS.md](llm/RENDERS.md) §9.
+de values están en [docs/llm/RENDERS.md](llm/RENDERS.md) §9; el modelo de
+despliegue (`deployments/`, `DEP-*`), `K8S-KEEP-001` y el ciclo de vida
+(`status`, `LIFE-001`) en §10.

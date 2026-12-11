@@ -218,6 +218,16 @@ inventario (`XREF-001`, `DRIFT-OBS-001`) sin escribir nada. La semántica
 `K8S-VAL-001`) y los estados `managed`/`drifted`/`manual` están en
 [docs/llm/RENDERS.md](docs/llm/RENDERS.md) §9.
 
+También opcional: `deployments/<sitio|clúster>.yaml` declara cómo se despliega
+lo que el inventario describe (componentes, herramienta, controlador dueño,
+versión fijada, entradas externas con su precedencia y fases con `depends_on`);
+de ahí salen el orden de aplicación, las reglas `DEP-001` … `DEP-004` y los
+templates `gitops-bundle`, `apply-checklist` y `ansible-inventory`. El campo
+`status` (`template`, `draft`, `active`, `canary`, `deprecated`) habilita la
+higiene de `LIFE-001`, y `K8S-KEEP-001` avisa de los recursos
+`helm.sh/resource-policy: keep` que quedan huérfanos al apagarlos. Todo en
+[docs/llm/RENDERS.md](docs/llm/RENDERS.md) §10.
+
 La vista previa del wizard evalúa el estado propuesto. Errores **nuevos**
 bloquean Confirmar; warnings nuevos exigen checkbox `accept_warnings`.
 Comparar distingue hallazgos añadidos y resueltos entre refs.

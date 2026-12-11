@@ -1,0 +1,28 @@
+# Inventario Ansible del sitio, separado por tipo de host: baremetal y VMs.
+# Los grupos salen de kind/role/cluster del inventario y, si el repo declara
+# deployments/, también de los groups que citan sus componentes ansible.
+id: ansible-inventory
+version: 1
+description: Inventario Ansible (baremetal/vms) con group_vars del sitio
+scope: site
+tags: [ansible, inventario, nodos]
+params:
+  # Usuario y python del inventario (ajústalos por instancia).
+  ansible_user: ""
+  ansible_python_interpreter: /usr/bin/python3
+  # Agrupar además por cluster_ref y por role.
+  group_by_cluster: true
+  group_by_role: true
+outputs:
+  - template: inventory.yaml.j2
+    mode: single
+    path: "inventory.yaml"
+  - template: group_vars_all.yaml.j2
+    mode: single
+    path: "group_vars/all.yaml"
+  - template: group_vars_baremetal.yaml.j2
+    mode: single
+    path: "group_vars/baremetal.yaml"
+  - template: group_vars_vms.yaml.j2
+    mode: single
+    path: "group_vars/vms.yaml"

@@ -1,0 +1,8 @@
+{% import "macros.j2" as m %}
+{% if not deployment %}
+# El repo de datos no declara deployments/ para este clúster: nada que generar.
+{% endif %}
+{% for component in items %}
+---
+{{ m.application(component, cluster, deployment, params) | trim }}
+{% endfor %}

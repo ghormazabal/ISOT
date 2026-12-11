@@ -1186,6 +1186,88 @@ def rule_values_replace(ctx: RuleContext) -> list[Finding]:
     return findings
 
 
+MAX_KEEP_SHOWN = 5
+
+
+@rule(
+    "K8S-KEEP-001",
+    severity="warning",
+    description="Un recurso con `helm.sh/resource-policy: keep` queda deshabilitado o eliminado en el YAML: no se borra del clúster y hay que limpiarlo a mano.",
+    entity="cluster",
+    recommendation="Planifica la limpieza manual del recurso (o quita la anotación keep antes de apagarlo). Mientras exista, el clúster tiene un objeto que ya no describe el repo.",
+)
+def rule_resource_policy_keep(ctx: RuleContext) -> list[Finding]:
+    spec = RULES["K8S-KEEP-001"]
+    from isot.keep import KEEP_ANNOTATION, Folder, disabled_blocks, disabled_keep_blocks, orphan_reason, scan_manifests
+    from isot.renders import load_render_config
+    from isot.rules.layers import layers_config
+
+    findings: list[Finding] = []
+    values_by_cluster: dict[tuple[str, str], dict[str, Any]] = {}
+    known = {item.id for item in ctx.sites}
+    for cluster in _k8s_clusters(ctx):
+        site, name, rel = _cluster_meta(cluster)
+        values = _cluster_values(ctx, cluster)
+        values_by_cluster[(site, name)] = values
+        blocks = disabled_keep_blocks(values)
+        if not blocks:
+            continue
+        shown = ", ".join(blocks[:MAX_KEEP_SHOWN])
+        if len(blocks) > MAX_KEEP_SHOWN:
+            shown += f", … (+{len(blocks) - MAX_KEEP_SHOWN})"
+        findings.append(
+            emit(
+                spec,
+                entity_kind="cluster",
+                entity_id=f"{site}/{name}",
+                site=site,
+                cluster=name,
+                path=rel,
+                graph_id=_graph_cluster(site, name),
+                message=(
+                    f"{name}: {len(blocks)} bloque(s) de values con {KEEP_ANNOTATION}: keep y enabled: false "
+                    f"({shown}): el recurso queda huérfano en el clúster"
+                ),
+            )
+        )
+    folders: list[Any] = []
+    for layer in layers_config(ctx).layers:
+        for source in layer.sources:
+            if source.dialect == "k8s":
+                folders.append(
+                    Folder(path=source.path, site=source.site, cluster=source.cluster, layer=layer.id)
+                )
+    render_cfg = load_render_config(ctx.root)
+    folders.append(Folder(path=render_cfg.target_dir))
+    for instance in render_cfg.instances:
+        if instance.target_dir:
+            folders.append(Folder(path=instance.target_dir, site=instance.site, cluster=instance.cluster))
+    for doc in scan_manifests(ctx.root, folders):
+        values = values_by_cluster.get((str(doc.site or ""), str(doc.cluster or "")), {})
+        reason = orphan_reason(doc, disabled_blocks(values) if values else {})
+        if reason is None:
+            continue
+        site = doc.site if doc.site in known else None
+        cluster = doc.cluster if site else None
+        origin = f"capa {doc.layer}" if doc.layer else "salida de renders"
+        findings.append(
+            emit(
+                spec,
+                entity_kind="cluster" if site and cluster else "site",
+                entity_id=f"{site}/{cluster}" if site and cluster else (site or doc.file),
+                site=site,
+                cluster=cluster,
+                path=doc.file,
+                graph_id=_graph_cluster(site, cluster) if site and cluster else (f"site:{site}" if site else None),
+                message=(
+                    f"{doc.file} ({origin}): {doc.label} tiene {KEEP_ANNOTATION}: keep y está "
+                    f"deshabilitado ({reason}): quedará huérfano en el clúster"
+                ),
+            )
+        )
+    return findings
+
+
 @rule(
     "K8S-TPL-001",
     severity="info",

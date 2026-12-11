@@ -1,0 +1,26 @@
+# Un recurso tipo Application por cada componente del modelo de despliegue
+# que se aplica con GitOps (deployments/<id>.yaml, tool: gitops). El kind y el
+# apiVersion son parámetros: cada repo pone el de su controlador.
+id: gitops-bundle
+version: 1
+description: Recurso Application-like por componente gitops del modelo de despliegue
+scope: cluster
+tags: [kubernetes, gitops, deployments]
+for_each: "deployment.components | selectattr('tool', 'equalto', 'gitops') | list if deployment else []"
+params:
+  api_version: gitops.example.org/v1alpha1
+  kind: Application
+  namespace: gitops-system
+  # Repositorio de origen (lo pone el operador: ISoT no lo inventa).
+  repo_url: ""
+  revision: main
+  # Sincronización automática (el controlador revierte los cambios manuales).
+  auto_sync: true
+outputs:
+  - template: application.yaml.j2
+    mode: per_item
+    path: "{{ item.id }}.yaml"
+  - template: combined.yaml.j2
+    mode: single
+    path: "applications.yaml"
+    description: Los mismos recursos en un único YAML multi-documento.

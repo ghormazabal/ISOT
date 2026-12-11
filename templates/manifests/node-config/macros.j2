@@ -1,0 +1,54 @@
+{% macro nodeconfig(batch, cluster, params) %}
+{% set hosts = batch.get("hosts") or [] %}
+apiVersion: {{ params.api_version }}
+kind: {{ params.kind }}
+metadata:
+  name: {{ cluster.name }}-{{ batch.name }}
+{% if params.namespace %}
+  namespace: {{ params.namespace }}
+{% endif %}
+  labels:
+    isot.local/site: {{ cluster.site }}
+    isot.local/cluster: {{ cluster.name }}
+    isot.local/batch: {{ batch.name }}
+{% if batch.get("status") %}
+    isot.local/status: {{ batch.status }}
+{% endif %}
+spec:
+{% if hosts %}
+  nodes:
+{% for hostname in hosts | sort %}
+{% set node = cluster.nodes | selectattr("hostname", "equalto", hostname) | first | default(none) %}
+    - name: {{ (node.k8s_name if node and node.k8s_name else hostname) | lower }}
+{% if hostname not in cluster.members %}
+      # {{ hostname }} no es miembro de {{ cluster.name }} según el inventario
+{% endif %}
+{% endfor %}
+{% elif batch.get("selector") %}
+  nodeSelector:
+{% for key, value in batch.selector.items() | sort %}
+    {{ key }}: {{ value }}
+{% endfor %}
+{% else %}
+  # El lote no declara hosts ni selector: aplica a todos los nodos del clúster.
+  nodeSelector: {}
+{% endif %}
+{% if batch.get("sysctls") %}
+  sysctls:
+{% for key, value in batch.sysctls.items() | sort %}
+    {{ key }}: "{{ value }}"
+{% endfor %}
+{% endif %}
+{% if batch.get("kernel_args") %}
+  kernelArgs:
+{% for arg in batch.kernel_args %}
+    - {{ arg }}
+{% endfor %}
+{% endif %}
+{% if batch.get("labels") %}
+  nodeLabels:
+{% for key, value in batch.labels.items() | sort %}
+    {{ key }}: {{ value }}
+{% endfor %}
+{% endif %}
+{% endmacro %}

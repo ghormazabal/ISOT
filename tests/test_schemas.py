@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from isot import bootstrap, cabling, helm, ingest, layers, schemas, validator
+from isot import bootstrap, cabling, deployments, helm, ingest, layers, lifecycle, schemas, validator
 from isot.indexer import write_indexes
 from isot.paths import tool_root
 from isot.rules.model import OVERRIDE_SEVERITIES
@@ -43,6 +43,14 @@ def test_schema_constants_follow_code() -> None:
     assert overrides["values_strategy"]["enum"] == list(helm.VALUES_STRATEGIES)
     charts = built["cluster-template.schema.json"]["properties"]["charts"]["items"]["properties"]
     assert charts["values_strategy"]["enum"] == list(helm.VALUES_STRATEGIES)
+    components = built["deployments.schema.json"]["properties"]["components"]["items"]["properties"]
+    assert components["tool"]["enum"] == list(deployments.TOOLS)
+    assert components["owner"]["enum"] == list(deployments.OWNERS)
+    assert components["phase"]["anyOf"][0]["enum"] == list(deployments.PHASES)
+    inputs = built["deployments.schema.json"]["properties"]["inputs"]["items"]["properties"]
+    assert inputs["kind"]["enum"] == list(deployments.INPUT_KINDS)
+    for name in ("cluster.schema.json", "cluster-template.schema.json", "deployments.schema.json"):
+        assert built[name]["properties"]["status"]["enum"] == list(lifecycle.STATUSES)
 
 
 def test_layers_yaml_is_validated_against_its_schema(tmp_path: Path) -> None:
@@ -66,6 +74,33 @@ def test_layers_yaml_is_validated_against_its_schema(tmp_path: Path) -> None:
     write_yaml(root / layers.LAYERS_FILE, {"version": 1, "layers": [{"id": "x", "path": "y", "sources": [{"id": "s", "dialect": "tf", "path": "a"}]}]})
     messages = [message for _, message in schemas.schema_issues(root)]
     assert any("dialect" in item for item in messages)
+
+
+def test_deployments_yaml_is_validated_against_its_schema(tmp_path: Path) -> None:
+    root = seed_mini_repo(tmp_path / "inv")
+    write_yaml(
+        root / deployments.DEPLOYMENTS_DIR / "k8s-prod.yaml",
+        {
+            "version": 1,
+            "site": "site-a",
+            "cluster": "k8s-prod",
+            "status": "canary",
+            "phases": [{"id": "pre-check"}, {"id": "day-1", "depends_on": ["pre-check"]}],
+            "inputs": [{"id": "tag", "kind": "ci-var", "name": "IMAGE_TAG", "precedence": 10}],
+            "components": [
+                # Una fase propia vale si el archivo la declara (igual que en el motor).
+                {"id": "chequeo", "tool": "kubectl", "phase": "pre-check"},
+                {"id": "cluster", "tool": "helm", "phase": "day-1", "version": "1.0.0", "owner": "helm"},
+            ],
+        },
+    )
+    assert schemas.schema_issues(root) == []
+    write_yaml(
+        root / deployments.DEPLOYMENTS_DIR / "k8s-prod.yaml",
+        {"version": 1, "components": [{"id": "x", "tool": "terraform", "phase": "day-1"}]},
+    )
+    messages = [message for _, message in schemas.schema_issues(root)]
+    assert any("tool" in item for item in messages)
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,80 @@
+{% set hosts = devices | rejectattr("kind", "equalto", "network") | list %}
+{% set baremetal = hosts | selectattr("kind", "equalto", "baremetal") | list %}
+{% set vms = hosts | selectattr("kind", "equalto", "vm") | list %}
+all:
+  children:
+    baremetal:
+      hosts:
+{% for host in baremetal %}
+        {{ host.hostname }}:
+{% if host.primary_ip %}
+          ansible_host: {{ host.primary_ip | ip_address }}
+{% endif %}
+          isot_site: {{ host.site }}
+{% if host.cluster %}
+          isot_cluster: {{ host.cluster }}
+{% endif %}
+{% if host.k8s_roles %}
+          isot_k8s_roles: {{ host.k8s_roles | to_json }}
+{% endif %}
+{% else %}
+        {}
+{% endfor %}
+    vms:
+      hosts:
+{% for host in vms %}
+        {{ host.hostname }}:
+{% if host.primary_ip %}
+          ansible_host: {{ host.primary_ip | ip_address }}
+{% endif %}
+          isot_site: {{ host.site }}
+{% if host.cluster %}
+          isot_cluster: {{ host.cluster }}
+{% endif %}
+{% if host.hypervisor and host.hypervisor.cluster is defined %}
+          isot_hypervisor_cluster: {{ host.hypervisor.cluster }}
+{% endif %}
+{% else %}
+        {}
+{% endfor %}
+{% if params.group_by_cluster %}
+{% for name in hosts | map(attribute="cluster") | reject("none") | unique | sort %}
+{% if loop.first %}
+    # Un grupo por cluster_ref del inventario.
+{% endif %}
+    cluster_{{ name | replace("-", "_") }}:
+      hosts:
+{% for host in hosts if host.cluster == name %}
+        {{ host.hostname }}:
+{% endfor %}
+{% endfor %}
+{% endif %}
+{% if params.group_by_role %}
+{% for role in hosts | map(attribute="role") | reject("none") | unique | sort %}
+{% if loop.first %}
+    # Un grupo por role del inventario.
+{% endif %}
+    role_{{ role | replace("-", "_") }}:
+      hosts:
+{% for host in hosts if host.role == role %}
+        {{ host.hostname }}:
+{% endfor %}
+{% endfor %}
+{% endif %}
+{% set ansible_components = deployments | map(attribute="components") | flatten | selectattr("tool", "equalto", "ansible") | list %}
+{% for name in ansible_components | map(attribute="groups") | flatten | unique | sort %}
+{% if loop.first %}
+    # Grupos que citan los componentes ansible de deployments/.
+{% endif %}
+{% set ns = namespace(members=[]) %}
+{% for component in ansible_components if name in component.groups %}
+{% set ns.members = ns.members + component.hosts %}
+{% endfor %}
+    {{ name }}:
+      hosts:
+{% for hostname in ns.members | unique | sort %}
+        {{ hostname }}:
+{% else %}
+        {}
+{% endfor %}
+{% endfor %}

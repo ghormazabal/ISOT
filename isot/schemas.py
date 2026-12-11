@@ -21,9 +21,11 @@ from typing import Any, Iterator
 
 from isot import ingest
 from isot.cabling import ARCH_COLLAPSED, ARCH_CUSTOM, ARCH_SPINE_LEAF, ATTACH_KINDS, PAIR_POLICIES
+from isot.deployments import DEPLOYMENTS_DIR, INPUT_KINDS, OWNERS, PHASES, TOOLS
 from isot.helm import VALUES_STRATEGIES
 from isot.inventory import iter_template_files, iter_yaml_files, load_catalog, load_yaml
 from isot.layers import DIALECTS, LAYERS_FILE, OBSERVED_DIR, SERVICE_KEYS
+from isot.lifecycle import DRAFT_MAX_DAYS, STATUSES
 from isot.paths import tool_root
 from isot.rules.model import OVERRIDE_SEVERITIES
 
@@ -55,6 +57,16 @@ def _values_strategy(scope: str) -> dict[str, Any]:
             f"Cómo se combinan los values en {scope}: merge (deep-merge, por defecto) o "
             "replace (el override reemplaza el árbol de los defaults del chart). "
             "Con replace, las claves hermanas omitidas se pierden: K8S-VAL-001."
+        ),
+    }
+
+
+def _status(scope: str) -> dict[str, Any]:
+    return {
+        "enum": list(STATUSES),
+        "description": (
+            f"Ciclo de vida de {scope} (opcional, por defecto active): template (plantilla para clonar), "
+            f"draft (borrador; LIFE-001 avisa pasados {DRAFT_MAX_DAYS} días), active, canary o deprecated."
         ),
     }
 
@@ -333,6 +345,7 @@ def _cluster_schema() -> dict[str, Any]:
         "properties": {
             "cluster_name": _str(nullable=False, pattern=NAME_PATTERN),
             "kind": _str("kubernetes, ceph, ... (solo kubernetes entra en la vista Kubernetes y en las reglas K8S-*)."),
+            "status": _status("este clúster"),
             "template_ref": _opt({"$ref": "#/$defs/ref"}),
             "distro": _str(),
             "version": _str("Versión de Kubernetes (v1.30.4+rke2r1, 1.30, ...)."),
@@ -416,6 +429,7 @@ def _template_schema() -> dict[str, Any]:
         "required": ["template_name"],
         "properties": {
             "template_name": _str("Igual al nombre de la carpeta; lo citan los clústeres en template_ref.", nullable=False, pattern=NAME_PATTERN),
+            "status": _status("este template"),
             "version": _str(),
             "distro": _str(),
             "kubernetes_version": _str(),
@@ -520,6 +534,7 @@ def _layers_schema() -> dict[str, Any]:
             "description": _str(),
             "site": _str("Sitio del inventario al que pertenece la capa."),
             "cluster": _str("Clúster al que pertenece la capa."),
+            "status": _status("esta capa"),
             "sources": {"type": "array", "items": source},
         },
     }
@@ -553,6 +568,112 @@ def _layers_schema() -> dict[str, Any]:
             "version": {"const": 1},
             "layers": {"type": "array", "items": layer},
             "observed": {"type": "array", "items": observed},
+        },
+    }
+
+
+def _phase_ref(description: str) -> dict[str, Any]:
+    """Fase: las canónicas, o cualquier otra que el archivo declare en `phases`."""
+    return {
+        "anyOf": [{"enum": list(PHASES)}, {"type": "string", "minLength": 1}],
+        "description": f"{description} Canónicas: {' | '.join(PHASES)}; otra solo si está declarada en phases.",
+    }
+
+
+def _deployments_schema() -> dict[str, Any]:
+    external_input = {
+        "type": "object",
+        "required": ["id", "kind"],
+        "description": (
+            "Entrada externa que puede pisar lo que dice el repo: un archivo de versión, "
+            "un archivo de alcance o una variable de CI. La precedencia se declara."
+        ),
+        "properties": {
+            "id": _str("Id de la entrada; los componentes la citan en inputs.", nullable=False, pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$"),
+            "kind": {
+                "enum": list(INPUT_KINDS),
+                "description": "file-txt (p.ej. versión en un .txt), file-conf (p.ej. límites de alcance) o ci-var.",
+            },
+            "path": _str("Archivo de este repo de datos (file-txt / file-conf); DEP-004 si no existe."),
+            "name": _str("Nombre de la variable (ci-var)."),
+            "precedence": {
+                "type": "integer",
+                "description": "Orden explícito: el valor mayor pisa al menor. Sin declararlo (o repetido) → DEP-004.",
+            },
+            "description": _str(),
+        },
+    }
+    component = {
+        "type": "object",
+        "required": ["id", "tool", "phase"],
+        "description": "Componente que se despliega con una herramienta, en una fase y con un dueño.",
+        "properties": {
+            "id": _str("Id del componente dentro del archivo.", nullable=False, pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$"),
+            "tool": {"enum": list(TOOLS), "description": "Con qué se aplica."},
+            "owner": {
+                "enum": list(OWNERS),
+                "description": "Controlador dueño del recurso: quién reconcilia (y revierte un parche manual).",
+            },
+            "phase": _phase_ref("Fase operativa."),
+            "version": _str("Versión del chart/imagen. Vacía o `latest` → DEP-003."),
+            "release": _str("Release (charts[].name) del cluster-template del clúster; DEP-001 si no existe."),
+            "source": _str("Origen: chart, values, manifiesto o playbook."),
+            "namespace": _str(),
+            "depends_on": {
+                "type": "array",
+                "items": _str(nullable=False, minLength=1),
+                "description": "Ids de otros componentes (DEP-001 si no existen, DEP-002 si hay ciclo).",
+            },
+            "inputs": {
+                "type": "array",
+                "items": _str(nullable=False, minLength=1),
+                "description": "Ids de inputs que pisan a este componente.",
+            },
+            "hosts": {
+                "type": "array",
+                "items": _str(nullable=False, minLength=1),
+                "description": "Hostnames del inventario (los cruza XREF-001).",
+            },
+            "groups": {"type": "array", "items": _str(nullable=False, minLength=1), "description": "Grupos de inventario."},
+            "status": _status("este componente"),
+            "description": _str(),
+        },
+    }
+    phase = {
+        "anyOf": [
+            {"type": "string", "minLength": 1},
+            {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                    "id": _phase_ref("Nombre de la fase."),
+                    "depends_on": {"type": "array", "items": _str(nullable=False, minLength=1)},
+                    "description": _str(),
+                },
+            },
+        ],
+        "description": "Fase declarada, con su orden relativo (depends_on).",
+    }
+    return {
+        "$schema": DRAFT,
+        "$id": "isot:schemas/deployments",
+        "title": f"Modelo de despliegue: {DEPLOYMENTS_DIR}/<sitio|clúster>.yaml (opcional)",
+        "description": (
+            "Declara cómo se despliega lo que el inventario describe: componentes con herramienta, "
+            "dueño y versión, entradas externas con precedencia, y fases con dependencias. De aquí "
+            "salen el checklist de orden de aplicación y las reglas DEP-001…DEP-004. ISoT solo lo lee."
+        ),
+        "type": "object",
+        "properties": {
+            "version": {"const": 1},
+            "id": _str("Por defecto, el nombre del archivo.", pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$"),
+            "site": _str("Sitio del inventario (DEP-001 si no existe)."),
+            "cluster": _str("Clúster del sitio (DEP-001 si no existe)."),
+            "status": _status("este despliegue"),
+            "description": _str(),
+            "inputs": {"type": "array", "items": external_input},
+            "phases": {"type": "array", "items": phase},
+            "components": {"type": "array", "items": component},
         },
     }
 
@@ -690,6 +811,7 @@ def build_schemas() -> dict[str, dict[str, Any]]:
         "cluster.schema.json": _cluster_schema(),
         "cluster-template.schema.json": _template_schema(),
         "layers.schema.json": _layers_schema(),
+        "deployments.schema.json": _deployments_schema(),
     }
     out.update(_ingest_schemas())
     from isot.render_schemas import render_schemas
@@ -755,6 +877,11 @@ def repo_documents(repo: Path) -> Iterator[tuple[str, Path]]:
                 yield "topology.schema.json", topo
     if (repo / LAYERS_FILE).is_file():
         yield "layers.schema.json", repo / LAYERS_FILE
+    deployments = repo / DEPLOYMENTS_DIR
+    if deployments.is_dir():
+        for child in sorted(deployments.iterdir()):
+            if child.is_file() and not child.is_symlink() and child.suffix.lower() in {".yaml", ".yml"}:
+                yield "deployments.schema.json", child
     if (repo / "renders.yaml").is_file():
         yield "renders.schema.json", repo / "renders.yaml"
     manifests = repo / "manifest-templates"

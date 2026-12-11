@@ -59,6 +59,16 @@
           },
           "description": {
             "type": "string"
+          },
+          "status": {
+            "enum": [
+              "template",
+              "draft",
+              "active",
+              "canary",
+              "deprecated"
+            ],
+            "description": "Ciclo de vida de esta instancia (opcional): template | draft | active | canary | deprecated. La higiene la revisa LIFE-001."
           }
         },
         "required": [

@@ -1,0 +1,17 @@
+# Hosts físicos del sitio {{ site.id }}: lo que el inventario sí sabe de ellos.
+isot_host_type: baremetal
+{% set hosts = devices | selectattr("kind", "equalto", "baremetal") | list %}
+isot_baremetal_count: {{ hosts | length }}
+{% set models = hosts | map(attribute="model") | reject("none") | unique | sort | list %}
+{% if models %}
+isot_baremetal_models: {{ models | to_json }}
+{% endif %}
+{% set bond_names = hosts | map(attribute="bonds") | flatten | map(attribute="name") | reject("none") | unique | sort | list %}
+{% if bond_names %}
+isot_bond_names: {{ bond_names | to_json }}
+{% endif %}
+{% set oob = hosts | selectattr("oob") | list %}
+{% if oob %}
+# Las IPs de gestión (OOB) están en el inventario; aquí solo se indica cuántas.
+isot_oob_hosts: {{ oob | length }}
+{% endif %}

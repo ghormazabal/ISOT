@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "isot:schemas/deployments",
+  "title": "Modelo de despliegue: deployments/<sitio|clúster>.yaml (opcional)",
+  "description": "Declara cómo se despliega lo que el inventario describe: componentes con herramienta, dueño y versión, entradas externas con precedencia, y fases con dependencias. De aquí salen el checklist de orden de aplicación y las reglas DEP-001…DEP-004. ISoT solo lo lee.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+      "description": "Por defecto, el nombre del archivo."
+    },
+    "site": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Sitio del inventario (DEP-001 si no existe)."
+    },
+    "cluster": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Clúster del sitio (DEP-001 si no existe)."
+    },
+    "status": {
+      "enum": [
+        "template",
+        "draft",
+        "active",
+        "canary",
+        "deprecated"
+      ],
+      "description": "Ciclo de vida de este despliegue (opcional, por defecto active): template (plantilla para clonar), draft (borrador; LIFE-001 avisa pasados 90 días), active, canary o deprecated."
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "description": "Entrada externa que puede pisar lo que dice el repo: un archivo de versión, un archivo de alcance o una variable de CI. La precedencia se declara.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Id de la entrada; los componentes la citan en inputs."
+          },
+          "kind": {
+            "enum": [
+              "file-txt",
+              "file-conf",
+              "ci-var"
+            ],
+            "description": "file-txt (p.ej. versión en un .txt), file-conf (p.ej. límites de alcance) o ci-var."
+          },
+          "path": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Archivo de este repo de datos (file-txt / file-conf); DEP-004 si no existe."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Nombre de la variable (ci-var)."
+          },
+          "precedence": {
+            "type": "integer",
+            "description": "Orden explícito: el valor mayor pisa al menor. Sin declararlo (o repetido) → DEP-004."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "bootstrap",
+                      "day-1",
+                      "day-2",
+                      "cutover"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ],
+                "description": "Nombre de la fase. Canónicas: bootstrap | day-1 | day-2 | cutover; otra solo si está declarada en phases."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Fase declarada, con su orden relativo (depends_on)."
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "tool",
+          "phase"
+        ],
+        "description": "Componente que se despliega con una herramienta, en una fase y con un dueño.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Id del componente dentro del archivo."
+          },
+          "tool": {
+            "enum": [
+              "helm",
+              "gitops",
+              "kubectl",
+              "ansible"
+            ],
+            "description": "Con qué se aplica."
+          },
+          "owner": {
+            "enum": [
+              "gitops",
+              "fleet",
+              "managedchart",
+              "helm",
+              "kubectl",
+              "ansible",
+              "manual"
+            ],
+            "description": "Controlador dueño del recurso: quién reconcilia (y revierte un parche manual)."
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bootstrap",
+                  "day-1",
+                  "day-2",
+                  "cutover"
+                ]
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              }
+            ],
+            "description": "Fase operativa. Canónicas: bootstrap | day-1 | day-2 | cutover; otra solo si está declarada en phases."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Versión del chart/imagen. Vacía o `latest` → DEP-003."
+          },
+          "release": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Release (charts[].name) del cluster-template del clúster; DEP-001 si no existe."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Origen: chart, values, manifiesto o playbook."
+          },
+          "namespace": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Ids de otros componentes (DEP-001 si no existen, DEP-002 si hay ciclo)."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Ids de inputs que pisan a este componente."
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Hostnames del inventario (los cruza XREF-001)."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Grupos de inventario."
+          },
+          "status": {
+            "enum": [
+              "template",
+              "draft",
+              "active",
+              "canary",
+              "deprecated"
+            ],
+            "description": "Ciclo de vida de este componente (opcional, por defecto active): template (plantilla para clonar), draft (borrador; LIFE-001 avisa pasados 90 días), active, canary o deprecated."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
