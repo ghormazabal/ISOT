@@ -25,3 +25,7 @@ web/dist/
 .vscode/
 *.swp
 .DS_Store
+
+# Notas de trabajo locales (no versionar)
+docs/local/
+*.local.md
