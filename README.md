@@ -877,6 +877,8 @@ isot validate  [--repo DIR | --repo-id ID | --all] [--strict] [--schemas] [--for
 isot index     [--repo DIR | --repo-id ID | --all] [--check | --status | --full]
 isot schemas   [--check | --write]          # JSON Schema del repo de datos (schemas/*.schema.json)
 isot ingest status --repo DIR --source FUENTE
+isot xref      [--repo DIR | --repo-id ID] [--against DIR|ID]   # capas de layers.yaml vs inventario (solo lectura)
+isot drift     [--repo DIR | --repo-id ID] [--status managed|drifted|manual|missing]
 isot leakcheck                              # repo de la herramienta
 ```
 
@@ -906,6 +908,7 @@ current|new, branch_name?, stay?}`.
 Renders: `GET /api/renders[?ref=]`, `/api/renders/templates[/{id}[?source=repo|bundled]]`,
 `/api/renders/templates/{id}/clone?new_id=`, `/api/renders/context?site=&cluster=`,
 `POST /api/renders/preview`, `/api/renders/diff?instance=&target_ref=&ref=`,
+`/api/renders/drift[?ref=]` (managed/drifted/manual/missing y estado observado),
 `/api/renders/compare?base=&head=[&instance=]`, `POST /api/renders/save/status`
 (destino de la preview y su estado en el repo),
 `/api/renders/config`, `/api/renders/guide?doc=human|llm`; con edición

@@ -235,6 +235,36 @@
         }
       }
     },
+    "services": {
+      "type": "object",
+      "description": "Endpoints canónicos del sitio. Son la referencia de XREF-001 cuando una capa declara syslog/NTP/DNS.",
+      "properties": {
+        "syslog": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Servidores syslog del sitio (IP o hostname, con puerto opcional)."
+        },
+        "ntp": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Servidores ntp del sitio (IP o hostname, con puerto opcional)."
+        },
+        "dns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Servidores dns del sitio (IP o hostname, con puerto opcional)."
+        }
+      }
+    },
     "undocumented_peers": {
       "type": "array"
     },

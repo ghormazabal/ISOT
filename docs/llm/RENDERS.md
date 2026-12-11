@@ -212,7 +212,109 @@ Ejemplo per_item (un Netplan por nodo y uno combinado con una macro común):
 ver `templates/manifests/netplan-node/` en ISoT. Ejemplo de salida no YAML:
 `examples/demo-repo/manifest-templates/chrony-conf/`.
 
-## 9. Reglas
+## 9. Capas externas, `merge`/`replace` y estado observado
+
+Todo lo de esta sección es **opcional** y de **solo lectura**: un repo de
+datos que no lo declare se comporta igual que antes, e ISoT nunca escribe en
+una capa ni en una captura.
+
+### 9.1 `layers.yaml` (capas y fuentes)
+
+Un repo de datos puede guardar, junto al inventario canónico, las capas de
+despliegue que lo consumen. `layers.yaml` en la raíz dice dónde están y en
+qué dialecto (schema: `schemas/layers.schema.json`):
+
+```yaml
+version: 1
+layers:
+  - id: operacion
+    description: Manifiestos y overlay del clúster
+    path: layers/operacion          # carpeta de este mismo repo de datos
+    site: lab1
+    cluster: lab1-apps
+    sources:
+      - {id: manifests, dialect: k8s, path: manifests}        # relativo a layers[].path
+      - {id: overlay, dialect: helm-values, path: values-lab1-apps.yaml}
+  - id: hardening
+    path: layers/hardening
+    site: lab1
+    sources:
+      - {id: vars, dialect: ansible-vars, path: hardening/lab1/vars.yml}
+      - {id: limites, dialect: env, path: limit_bm.conf}
+observed:
+  - {id: lab1-apps-live, path: observed/lab1/lab1-apps/apps.yaml, site: lab1, cluster: lab1-apps, release: apps}
+```
+
+Dialectos: `k8s` (manifiestos), `helm-values`, `ansible-vars` (vars.yml,
+`group_vars`, inventarios YAML), `env` (`clave=valor` en `.env`/`.conf`) y
+`model` (YAML de modelo propio). Los parsers son tolerantes: multi-documento,
+archivos ilegibles saltados, y de cada archivo solo se extraen los **valores
+compartidos** (IPs, CIDRs, VLANs, hostnames y endpoints de syslog/NTP/DNS).
+
+`XREF-001` (aviso) cruza esos valores con el inventario: IP fuera de las
+subredes del sitio, CIDR o VLAN que no está en `topology/index.yaml`,
+hostname que no es un device/nodo/clúster, endpoint distinto del canónico y
+el mismo endpoint con valores distintos entre capas. El lugar canónico de los
+endpoints es `services` en `sites/<sitio>/topology/index.yaml` (si falta, se
+usan `site.dns_servers` y `site.ntp_servers`):
+
+```yaml
+services:
+  syslog: [10.0.0.10]
+  ntp: [10.0.0.11, 10.0.0.12]
+  dns: [10.0.0.13]
+```
+
+CLI: `isot xref --repo <repo>` (texto o `--format json`). Con varios repos de
+datos, `isot xref --repo <A> --against <B o id de isot.yaml>` compara los
+valores compartidos de ambos **sin escribir en ninguno** (los repos siguen
+siendo fuentes de verdad independientes).
+
+### 9.2 `merge` vs `replace` en los values
+
+Por defecto los values del clúster se combinan con deep-merge. Cuando el
+motor de despliegue real **reemplaza** el árbol en vez de combinarlo, se
+declara con `values_strategy` en el chart del cluster-template o en el
+`values_overrides` del clúster (el del clúster pesa más), o se limita a
+bloques concretos con `replace_keys`:
+
+```yaml
+# cluster-templates/<t>/template.yaml
+charts:
+  - {name: apps, chart: apps, version: "1.4.2", replace_keys: [customValues]}
+
+# sites/lab1/clusters/lab1-apps.yaml
+values_overrides:
+  - release: apps
+    values_strategy: merge        # merge (por defecto) | replace
+    values_inline:
+      customValues: {ingress: {enabled: true}}
+```
+
+El values efectivo, el diff heredado/sobrescrito/efectivo y las reglas que
+leen values respetan la estrategia. Las claves de los defaults que se pierden
+salen en el diff con estado `dropped`, y `K8S-VAL-001` (aviso) lista las
+claves hermanas omitidas para que las repitas.
+
+### 9.3 Deriva: archivos y estado observado
+
+`isot drift --repo <repo>` (y `GET /api/renders/drift`) clasifica los
+archivos de las carpetas de salida y de las capas:
+
+| estado | qué significa |
+|---|---|
+| `managed` | lo genera un render de ISoT y el archivo coincide |
+| `drifted` | lo genera un render pero está modificado a mano |
+| `manual` | existe y ningún render lo genera (lo creó otro motor o una persona) |
+| `missing` | un render lo genera pero no está escrito en el repo |
+
+Una **captura de estado observado** es un YAML con los values vivos
+exportados del clúster. Se declara en `observed:` de `layers.yaml` o se
+descubre por convención en `observed/<sitio>/<clúster>/<release>.yaml`. ISoT
+la compara con el overlay declarado (respetando `values_strategy`) y reporta
+las diferencias por ruta de clave: `DRIFT-OBS-001` (aviso).
+
+## 10. Reglas
 
 - `IDX-001` aviso: índice commiteado ausente o desactualizado (ejecuta `isot index`).
 - `REN-001` error: `renders.yaml` inválido, sitio/template/clúster
@@ -220,3 +322,7 @@ ver `templates/manifests/netplan-node/` en ISoT. Ejemplo de salida no YAML:
 - `REN-002` aviso: salida con aspecto de secreto.
 - `K8S-NAD-002` aviso: VLAN de una NAD no permitida en el trunk del leaf
   de los nodos del clúster.
+- `K8S-VAL-001` aviso: un override `replace` omite claves hermanas de los
+  defaults del chart (§9.2).
+- `XREF-001` aviso: una capa de `layers.yaml` no coincide con el inventario (§9.1).
+- `DRIFT-OBS-001` aviso: una captura observada difiere del overlay declarado (§9.3).

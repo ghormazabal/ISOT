@@ -22,7 +22,7 @@ DEFAULT_LEAF_ROLE = "server-leaf"
 WIZARD_KINDS = {"baremetal", "vm", "network"}
 
 # Reglas cuyo arreglo natural está en los values del clúster (vista «Diff values»).
-VALUES_RULES = {"K8S-CNI-001"}
+VALUES_RULES = {"K8S-CNI-001", "K8S-VAL-001", "DRIFT-OBS-001"}
 
 
 def add_device(

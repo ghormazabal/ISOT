@@ -11,7 +11,15 @@ from typing import Any
 
 import yaml
 
-from isot.helm import charts_from_doc, load_chart_values
+from isot.helm import (
+    REPLACE,
+    charts_from_doc,
+    dropped_keys,
+    load_chart_values,
+    merge_values,
+    override_entry,
+    resolve_strategy,
+)
 from isot.inventory import Device, abs_path
 from isot.rules.context import RuleContext
 from isot.rules.model import Finding
@@ -149,8 +157,10 @@ def _nested(data: Any, *keys: str) -> Any:
 
 
 def _cluster_values(ctx: RuleContext, cluster: dict[str, Any]) -> dict[str, Any]:
+    """Values efectivos del clúster: defaults de cada chart + su override, con su estrategia."""
     merged: dict[str, Any] = {}
     template = ctx.template_for(cluster)
+    known: set[str] = set()
     if template:
         defaults = _nested(template, "cni", "defaults")
         if isinstance(defaults, dict):
@@ -159,12 +169,21 @@ def _cluster_values(ctx: RuleContext, cluster: dict[str, Any]) -> dict[str, Any]
                 merged["cniConfig"].update(defaults)
         path = abs_path(ctx.root, str(template.get("_path") or ""))
         for chart in charts_from_doc(template):
+            known.add(chart["name"])
             values, _source, _rel, error = load_chart_values(path, chart)
-            if error or not isinstance(values, dict):
+            base = {} if (error or not isinstance(values, dict)) else values
+            entry = override_entry(cluster, chart["name"])
+            inline = entry.get("values_inline") if isinstance(entry, dict) else None
+            if not isinstance(inline, dict):
+                if isinstance(base, dict) and base:
+                    _deep_merge(merged, base)
                 continue
-            _deep_merge(merged, values)
+            strategy, replace_keys = resolve_strategy(chart, entry)
+            effective = merge_values(base, inline, strategy=strategy, replace_keys=replace_keys)
+            if isinstance(effective, dict):
+                _deep_merge(merged, effective)
     for item in cluster.get("values_overrides") or []:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or str(item.get("release") or "") in known:
             continue
         inline = item.get("values_inline")
         if isinstance(inline, dict):
@@ -1107,6 +1126,63 @@ def rule_unpinned_charts(ctx: RuleContext) -> list[Finding]:
                 message=f"template {t_name}: charts sin versión fijada: {', '.join(missing)}",
             )
         )
+    return findings
+
+
+MAX_DROPPED_SHOWN = 8
+
+
+@rule(
+    "K8S-VAL-001",
+    severity="warning",
+    description="Un override de values con estrategia `replace` (o un bloque de `replace_keys`) omite claves hermanas que sí están en los defaults del chart: se pierden.",
+    entity="cluster",
+    recommendation="Repite en el override las claves hermanas que quieres conservar, o pasa ese release/bloque a `values_strategy: merge`.",
+)
+def rule_values_replace(ctx: RuleContext) -> list[Finding]:
+    spec = RULES["K8S-VAL-001"]
+    findings: list[Finding] = []
+    for cluster in _k8s_clusters(ctx):
+        template = ctx.template_for(cluster)
+        if template is None:
+            continue
+        site, name, rel = _cluster_meta(cluster)
+        path = abs_path(ctx.root, str(template.get("_path") or ""))
+        for chart in charts_from_doc(template):
+            entry = override_entry(cluster, chart["name"])
+            if entry is None:
+                continue
+            inline = entry.get("values_inline")
+            if not isinstance(inline, dict):
+                continue
+            strategy, replace_keys = resolve_strategy(chart, entry)
+            if strategy != REPLACE and not replace_keys:
+                continue
+            values, _source, _rel, error = load_chart_values(path, chart)
+            if error or not isinstance(values, dict):
+                continue
+            lost = dropped_keys(values, inline, strategy=strategy, replace_keys=replace_keys)
+            if not lost:
+                continue
+            shown = ", ".join(lost[:MAX_DROPPED_SHOWN])
+            if len(lost) > MAX_DROPPED_SHOWN:
+                shown += f", … (+{len(lost) - MAX_DROPPED_SHOWN})"
+            scope = "replace" if strategy == REPLACE else f"replace_keys={', '.join(replace_keys)}"
+            findings.append(
+                emit(
+                    spec,
+                    entity_kind="cluster",
+                    entity_id=f"{site}/{name}",
+                    site=site,
+                    cluster=name,
+                    path=rel,
+                    graph_id=_graph_cluster(site, name),
+                    message=(
+                        f"{name}: el override del release {chart['name']} usa {scope} y omite "
+                        f"{len(lost)} clave(s) de los defaults del chart: {shown}"
+                    ),
+                )
+            )
     return findings
 
 

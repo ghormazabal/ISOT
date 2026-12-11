@@ -291,7 +291,8 @@ export type ValuesDiffEntry = {
   template: unknown;
   override: unknown;
   effective: unknown;
-  status: "inherited" | "overridden" | "added";
+  /** `dropped`: la clave está en los defaults del chart pero el override con estrategia replace la pierde. */
+  status: "inherited" | "overridden" | "added" | "dropped";
 };
 
 export type ValuesDiffRelease = {
@@ -301,6 +302,12 @@ export type ValuesDiffRelease = {
   values_source: string;
   values_path: string | null;
   has_override: boolean;
+  /** merge (deep-merge, por defecto) o replace (el override reemplaza los defaults). */
+  values_strategy: "merge" | "replace";
+  /** Bloques que se reemplazan enteros aunque la estrategia sea merge. */
+  replace_keys: string[];
+  /** Cuántas claves de los defaults se pierden (entries con status dropped). */
+  dropped: number;
   error: string | null;
   entries: ValuesDiffEntry[];
 };

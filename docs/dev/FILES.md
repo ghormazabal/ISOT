@@ -19,7 +19,7 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 
 | Archivo | Qué hace | Principales |
 |---|---|---|
-| `__main__.py` | CLI `isot <comando>`: web, validate, index, init, demo, demo-diff, config, leakcheck, ingest, schemas | `main` |
+| `__main__.py` | CLI `isot <comando>`: web, validate, index, init, demo, demo-diff, config, leakcheck, ingest, schemas, xref, drift | `main` |
 | `paths.py` | Rutas de la herramienta (`ISOT_HOME`) y detección de repos de datos | `tool_root`, `bundled_templates_dir`, `demo_repo_dir`, `is_data_repo`, `find_repo_root` |
 | `config.py` | `isot.yaml`: repos, edición, UI; búsqueda y validación | `Config`, `DataRepoConfig`, `EditConfig`, `parse_config`, `load_config`, `resolve_repos`, `repo_status` |
 | `inventory.py` | Carga perezosa del inventario y de la biblioteca de templates | `Site`, `Device`, `Interface`, `AddressSpace`, `iter_yaml_files`, `find_template_file`, `template_library`, `parse_ref` |
@@ -36,7 +36,9 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `web_worktree.py` | Rutas `/api/worktree` (estado, diff; descartar y commit con edición) | `register` |
 | `wizard.py` | Wizards: preview en memoria y guardado en el working tree (restaura si el validador da errores nuevos) | `device_preview`, `site_preview`, `save_preview`, `unique_wizard_branch`, `current_branch`, `WizardError` |
 | `gitdiff.py` | Git sin checkout: refs, commits, snapshots por ref (o `local`), diff semántico | `validate_ref`, `resolve_sha`, `list_refs`, `list_commits`, `snapshot_ref`, `snapshot_for`, `semantic_diff`, `git`, `clear_caches` |
-| `helm.py` | Charts/values de cluster-templates y diff values clúster vs template | `charts_from_doc`, `load_chart_values`, `merge_values`, `cluster_values_diff`, `collect_chart_issues` |
+| `helm.py` | Charts/values de cluster-templates, estrategia `merge`/`replace` y diff values clúster vs template | `charts_from_doc`, `load_chart_values`, `merge_values`, `resolve_strategy`, `dropped_keys`, `cluster_values_diff`, `collect_chart_issues` |
+| `layers.py` | `layers.yaml`: capas y fuentes externas, parsers por dialecto, inventario canónico, cruce XREF y comparación entre repos (`isot xref`) | `load_layers`, `extract_all`, `classify`, `canonical_from_root`, `cross_check`, `xref_report`, `shared_values`, `compare_repos`, `main` |
+| `drift.py` | Deriva ampliada (`isot drift`): archivos `managed`/`drifted`/`manual`/`missing` y declarado vs estado observado | `classify_files`, `declared_values`, `diff_values`, `observed_diffs`, `drift_report`, `main` |
 | `links.py` | Detalle de una conexión del grafo (y su diff entre refs) | `link_details`, `diff_details`, `view_from_tree`, `view_from_snapshot` |
 | `cabling.py` | Política de cableado (`connection_rules`) y elección de leafs/puertos | `infer_policy`, `load_or_infer`, `pick_pair`, `check_device`, `collect_connection_warnings` |
 | `allocator.py` | IPAM, hostnames y puertos deterministas para wizards | `next_ip`, `next_hostname`, `next_port`, `parse_hostname`, `HostnamePlan`, `IpPlan` |
@@ -54,7 +56,8 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `context.py` | Snapshot de inventario para reglas | `RuleContext`, `load_context` |
 | `evaluate.py` | Ejecuta las reglas, overrides, remediaciones, agrupación por sitio, por ref y diff | `evaluate`, `evaluate_ref`, `evaluate_overlay`, `diff_findings`, `scope_findings`, `payload` |
 | `inventory.py` | Reglas INV-* (IP, hostname, puerto, refs, cableado, Helm, schema, overrides) | `rule_ip`, `rule_ref`, `rule_cabling`, `collect_integrity_findings` |
-| `k8s.py` | Reglas K8S-* (CP, CIDRs, MetalLB, MTU, NAD, EOL, skew, charts) | `rule_cp_count`, `rule_cidrs`, `rule_metallb`, `rule_nad`, `rule_k8s_eol`, `_cluster_values` |
+| `k8s.py` | Reglas K8S-* (CP, CIDRs, MetalLB, MTU, NAD, EOL, skew, charts, values `replace`) | `rule_cp_count`, `rule_cidrs`, `rule_metallb`, `rule_nad`, `rule_k8s_eol`, `rule_values_replace`, `_cluster_values` |
+| `layers.py` | XREF-001 (capas vs inventario) y DRIFT-OBS-001 (declarado vs observado) | `rule_xref`, `rule_observed_drift` |
 | `index.py` | IDX-001: índice commiteado ausente o desactualizado | `rule_index_fresh` |
 | `renders.py` | REN-001, REN-002, K8S-NAD-002 | `rule_render_errors`, `rule_render_secrets`, `rule_nad_leaf_trunk` |
 | `ingest.py` | ING-* y secretos en el inventario | `rule_ingest_format`, `rule_ingest_gaps`, `rule_secrets` |
@@ -121,7 +124,7 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `templates/sites/` | Plantillas de sitio (edge, cloud) del wizard «Nuevo sitio» |
 | `templates/cluster-templates/` | Biblioteca de cluster-templates (fallback) |
 | `templates/manifests/` | Templates de render incluidos (solo lectura): `netplan-node`, `netplan-per-interface`, `multus-nad`, `metallb-pools`, `core-namespaces` |
-| `schemas/` | JSON Schema generados (`isot schemas --write`); `render-*.schema.json`, `renders.schema.json` |
+| `schemas/` | JSON Schema generados (`isot schemas --write`); `render-*.schema.json`, `renders.schema.json`, `layers.schema.json` |
 | `examples/demo-repo/` | Inventario ficticio (base de `isot demo` y de los tests), con `renders.yaml` y `manifest-templates/chrony-conf` |
 | `examples/messy-source/` | Ejemplo de ingesta: `source/` desordenado → `expected-repo/` |
 | `scripts/serve.sh` | Instala, construye el frontend y sirve en 127.0.0.1:8000 (`--edit`, `--config`, `--repo`) |

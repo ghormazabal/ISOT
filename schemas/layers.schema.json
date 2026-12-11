@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "isot:schemas/layers",
+  "title": "Capas y fuentes externas: layers.yaml (opcional, en la raíz del repo de datos)",
+  "description": "Declara dónde viven las capas de despliegue de este repositorio y en qué dialecto, para cruzar sus valores compartidos con el inventario (XREF-001) y comparar el estado observado con el declarado (DRIFT-OBS-001). ISoT solo las lee.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "path"
+        ],
+        "description": "Una capa de despliegue guardada en este mismo repositorio de datos.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Id de la capa (infraestructura, operacion, hardening…)."
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Carpeta de la capa, relativa a la raíz del repo de datos."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sitio del inventario al que pertenece la capa."
+          },
+          "cluster": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Clúster al que pertenece la capa."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "dialect",
+                "path"
+              ],
+              "description": "Archivo o carpeta de la capa, con su dialecto. Ruta relativa a layers[].path.",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+                  "description": "Id de la fuente dentro de la capa."
+                },
+                "dialect": {
+                  "enum": [
+                    "k8s",
+                    "helm-values",
+                    "ansible-vars",
+                    "env",
+                    "model"
+                  ],
+                  "description": "k8s (manifiestos), helm-values, ansible-vars (vars.yml, group_vars, inventarios), env (clave=valor en .env/.conf) o model (YAML de modelo propio)."
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Archivo o carpeta, relativo a layers[].path."
+                },
+                "site": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Sitio del inventario contra el que se cruza (por defecto, el de la capa)."
+                },
+                "cluster": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Clúster asociado (por defecto, el de la capa)."
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "observed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "path"
+        ],
+        "description": "Captura de values vivos (estado observado) asociada a un overlay declarado. Sin declararla, también se descubre observed/<sitio>/<clúster>/<release>.yaml.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Id de la captura."
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Archivo YAML, relativo a la raíz del repo de datos."
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Sitio del clúster."
+          },
+          "cluster": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "cluster_name del overlay declarado."
+          },
+          "release": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Release (chart del template); vacío = todos los del template."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

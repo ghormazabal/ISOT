@@ -16,6 +16,8 @@ USAGE = """uso: isot <comando> [opciones]
   leakcheck   patrones prohibidos (repo de la herramienta; --repo para otro árbol)
   ingest      ayudas de ingesta: status (cambios en la fuente), hash, check (docs/llm/INGEST.md)
   schemas     JSON Schema del repo de datos: --repo DIR, --check, --write
+  xref        cruza las capas de layers.yaml con el inventario (--against otro repo: solo lectura)
+  drift       archivos gestionados/manuales/desfasados y capturas de estado observado
 """
 
 
@@ -106,6 +108,14 @@ def main(argv: list[str] | None = None) -> int:
         from isot import schemas
 
         return int(schemas.main(rest))
+    if command == "xref":
+        from isot import layers
+
+        return int(layers.main(rest))
+    if command == "drift":
+        from isot import drift
+
+        return int(drift.main(rest))
     print(f"comando desconocido: {command}", file=sys.stderr)
     print(USAGE, file=sys.stderr)
     return 2

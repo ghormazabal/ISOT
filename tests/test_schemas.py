@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from isot import bootstrap, cabling, ingest, schemas, validator
+from isot import bootstrap, cabling, helm, ingest, layers, schemas, validator
 from isot.indexer import write_indexes
 from isot.paths import tool_root
 from isot.rules.model import OVERRIDE_SEVERITIES
@@ -36,6 +36,36 @@ def test_schema_constants_follow_code() -> None:
     gaps = built["ingest-gaps.schema.json"]["properties"]["gaps"]["items"]["properties"]
     assert gaps["kind"]["enum"] == list(ingest.GAP_KINDS)
     assert gaps["status"]["enum"] == list(ingest.GAP_STATUSES)
+    sources = built["layers.schema.json"]["properties"]["layers"]["items"]["properties"]["sources"]
+    assert sources["items"]["properties"]["dialect"]["enum"] == list(layers.DIALECTS)
+    assert set(built["topology.schema.json"]["properties"]["services"]["properties"]) == set(layers.SERVICE_KEYS)
+    overrides = built["cluster.schema.json"]["properties"]["values_overrides"]["items"]["properties"]
+    assert overrides["values_strategy"]["enum"] == list(helm.VALUES_STRATEGIES)
+    charts = built["cluster-template.schema.json"]["properties"]["charts"]["items"]["properties"]
+    assert charts["values_strategy"]["enum"] == list(helm.VALUES_STRATEGIES)
+
+
+def test_layers_yaml_is_validated_against_its_schema(tmp_path: Path) -> None:
+    root = seed_mini_repo(tmp_path / "inv")
+    write_yaml(
+        root / layers.LAYERS_FILE,
+        {
+            "version": 1,
+            "layers": [
+                {
+                    "id": "operacion",
+                    "path": "layers/operacion",
+                    "site": "site-a",
+                    "sources": [{"id": "overlay", "dialect": "helm-values", "path": "values.yaml"}],
+                }
+            ],
+            "observed": [{"id": "live", "path": "observed/site-a/k8s-prod/cluster.yaml", "cluster": "k8s-prod"}],
+        },
+    )
+    assert schemas.schema_issues(root) == []
+    write_yaml(root / layers.LAYERS_FILE, {"version": 1, "layers": [{"id": "x", "path": "y", "sources": [{"id": "s", "dialect": "tf", "path": "a"}]}]})
+    messages = [message for _, message in schemas.schema_issues(root)]
+    assert any("dialect" in item for item in messages)
 
 
 @pytest.mark.parametrize(

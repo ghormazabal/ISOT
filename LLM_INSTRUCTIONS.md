@@ -210,6 +210,14 @@ warnings; `--format json`. En CI, los warnings salen como annotations.
 Overrides: `rule_overrides: [{id, severity, reason}]` en clúster, device o
 `topology/index.yaml`. Sin reason se ignora (`RULE-OVR-001`).
 
+Opcional: si el repo de datos declara capas de despliegue en `layers.yaml`
+(manifiestos, values, vars de Ansible, `.conf`, modelos propios) o guarda
+capturas de estado observado, `isot xref` e `isot drift` las cruzan con el
+inventario (`XREF-001`, `DRIFT-OBS-001`) sin escribir nada. La semántica
+`merge`/`replace` de los values (`values_strategy`, `replace_keys`,
+`K8S-VAL-001`) y los estados `managed`/`drifted`/`manual` están en
+[docs/llm/RENDERS.md](docs/llm/RENDERS.md) §9.
+
 La vista previa del wizard evalúa el estado propuesto. Errores **nuevos**
 bloquean Confirmar; warnings nuevos exigen checkbox `accept_warnings`.
 Comparar distingue hallazgos añadidos y resueltos entre refs.

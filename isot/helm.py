@@ -5,12 +5,19 @@ namespace, orden, depends_on). Los values van inline o en
 `values/<release>.yaml` vía `values_ref`. El clúster declara
 `values_overrides` por release. Nada se inventa: si no hay values, el
 origen es `missing`.
+
+Estrategia de combinación (`values_strategy`, por defecto `merge`): algunos
+motores de despliegue no hacen deep-merge, sino que **reemplazan** el árbol
+del override. `replace` en el chart o en el override aplica esa semántica a
+todo el release; `replace_keys` la limita a bloques concretos (p.ej.
+`customValues`). Las claves de los defaults que se pierden salen del diff con
+estado `dropped` y las marca la regla K8S-VAL-001.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 import yaml
 
@@ -26,6 +33,9 @@ from isot.inventory import (
 )
 
 VALUES_DIRNAME = "values"
+MERGE = "merge"
+REPLACE = "replace"
+VALUES_STRATEGIES: tuple[str, ...] = (MERGE, REPLACE)
 
 
 def charts_from_doc(doc: dict[str, Any]) -> list[dict[str, Any]]:
@@ -54,11 +64,43 @@ def charts_from_doc(doc: dict[str, Any]) -> list[dict[str, Any]]:
                 "values_ref": _blank_str(item.get("values_ref")),
                 "values_inline": item.get("values_inline") if "values_inline" in item else None,
                 "has_inline": "values_inline" in item and item.get("values_inline") is not None,
+                "values_strategy": parse_strategy(item.get("values_strategy")),
+                "replace_keys": parse_replace_keys(item.get("replace_keys")),
                 "note": _blank_str(item.get("note")),
             }
         )
     charts.sort(key=lambda item: (_order_key(item.get("order")), item["name"]))
     return charts
+
+
+def parse_strategy(value: Any) -> str:
+    """`merge` | `replace`; cadena vacía si no se declara (hereda o default merge)."""
+    text = str(value or "").strip().lower()
+    return text if text in VALUES_STRATEGIES else ""
+
+
+def parse_replace_keys(value: Any) -> list[str]:
+    """Rutas de bloque con punto (`customValues`, `ingress.hosts`) que se reemplazan enteras."""
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for item in value:
+        text = str(item or "").strip().strip(".")
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+def resolve_strategy(chart: dict[str, Any], override: dict[str, Any] | None) -> tuple[str, list[str]]:
+    """(estrategia, bloques replace) efectivos: lo del override pesa más que lo del chart."""
+    chart_keys = parse_replace_keys(chart.get("replace_keys"))
+    if override is None:
+        return parse_strategy(chart.get("values_strategy")) or MERGE, chart_keys
+    strategy = parse_strategy(override.get("values_strategy")) or parse_strategy(chart.get("values_strategy")) or MERGE
+    keys = parse_replace_keys(override.get("replace_keys")) or chart_keys
+    return strategy, keys
 
 
 def chart_meta(chart: dict[str, Any]) -> dict[str, Any]:
@@ -75,6 +117,8 @@ def chart_meta(chart: dict[str, Any]) -> dict[str, Any]:
         "values_ref": chart.get("values_ref") or None,
         "values_source": source,
         "has_values": source != "missing",
+        "values_strategy": chart.get("values_strategy") or MERGE,
+        "replace_keys": list(chart.get("replace_keys") or []),
         "note": chart.get("note") or None,
     }
 
@@ -132,28 +176,82 @@ def load_chart_values(
     return None, source, None, None
 
 
-def overrides_for_release(cluster: dict[str, Any], release: str) -> dict[str, Any] | None:
+def override_entry(cluster: dict[str, Any], release: str) -> dict[str, Any] | None:
+    """Entrada cruda de `values_overrides` de ese release (con release/estrategia)."""
     for item in cluster.get("values_overrides") or []:
-        if not isinstance(item, dict):
-            continue
-        if str(item.get("release") or "") == release:
-            if "values_inline" in item and item.get("values_inline") is not None:
-                data = item.get("values_inline")
-                return data if isinstance(data, dict) else {"_value": data}
-            return {}
+        if isinstance(item, dict) and str(item.get("release") or "") == release:
+            return item
     return None
 
 
-def merge_values(base: Any, override: Any) -> Any:
+def overrides_for_release(cluster: dict[str, Any], release: str) -> dict[str, Any] | None:
+    item = override_entry(cluster, release)
+    if item is None:
+        return None
+    if "values_inline" in item and item.get("values_inline") is not None:
+        data = item.get("values_inline")
+        return data if isinstance(data, dict) else {"_value": data}
+    return {}
+
+
+def merge_values(
+    base: Any,
+    override: Any,
+    *,
+    strategy: str = MERGE,
+    replace_keys: Iterable[str] = (),
+) -> Any:
+    """Values efectivos. `merge` hace deep-merge (por defecto, como siempre).
+
+    `replace` descarta los defaults del chart y deja solo el override;
+    `replace_keys` hace lo mismo pero únicamente en esos bloques.
+    """
+    if strategy == REPLACE:
+        return override
+    blocks = {str(key).strip() for key in replace_keys if str(key).strip()}
+    return _merge(base, override, blocks, "")
+
+
+def _merge(base: Any, override: Any, blocks: set[str], prefix: str) -> Any:
     if isinstance(base, dict) and isinstance(override, dict):
         out = dict(base)
         for key, value in override.items():
-            if key in out:
-                out[key] = merge_values(out[key], value)
+            path = f"{prefix}.{key}" if prefix else str(key)
+            if key in out and path not in blocks:
+                out[key] = _merge(out[key], value, blocks, path)
             else:
                 out[key] = value
         return out
     return override
+
+
+def dropped_keys(base: Any, override: Any, *, strategy: str = MERGE, replace_keys: Iterable[str] = ()) -> list[str]:
+    """Rutas de los defaults del chart que el override pierde por usar `replace`.
+
+    Solo mira el primer nivel de cada bloque reemplazado: son las «claves
+    hermanas» que hay que repetir para no perder configuración.
+    """
+    if not isinstance(base, dict) or not isinstance(override, dict):
+        return []
+    if strategy == REPLACE:
+        return [str(key) for key in base if key not in override]
+    out: list[str] = []
+    for block in parse_replace_keys(list(replace_keys)):
+        before = _at_path(base, block)
+        after = _at_path(override, block)
+        if not isinstance(before, dict) or not isinstance(after, dict):
+            continue
+        out.extend(f"{block}.{key}" for key in before if key not in after)
+    return out
+
+
+def _at_path(data: Any, path: str) -> Any:
+    current = data
+    for part in path.split("."):
+        if not isinstance(current, dict) or part not in current:
+            return None
+        current = current[part]
+    return current
 
 
 def flatten_values(obj: Any, prefix: str = "") -> list[tuple[str, Any]]:
@@ -177,10 +275,17 @@ def flatten_values(obj: Any, prefix: str = "") -> list[tuple[str, Any]]:
     return [(prefix, obj)] if prefix else []
 
 
-def diff_maps(template_values: Any, override_values: Any) -> list[dict[str, Any]]:
+def diff_maps(
+    template_values: Any,
+    override_values: Any,
+    *,
+    strategy: str = MERGE,
+    replace_keys: Iterable[str] = (),
+) -> list[dict[str, Any]]:
+    """Filas heredado / sobrescrito / añadido / **perdido** (`dropped`) del values efectivo."""
     tmpl = template_values if isinstance(template_values, dict) else {}
     over = override_values if isinstance(override_values, dict) else {}
-    effective = merge_values(tmpl, over) if over else tmpl
+    effective = merge_values(tmpl, over, strategy=strategy, replace_keys=replace_keys) if over else tmpl
     tmpl_flat = dict(flatten_values(tmpl))
     over_flat = dict(flatten_values(over)) if over else {}
     eff_flat = dict(flatten_values(effective if isinstance(effective, dict) else {}))
@@ -192,7 +297,7 @@ def diff_maps(template_values: Any, override_values: Any) -> list[dict[str, Any]
         if in_t and in_o:
             status = "overridden"
         elif in_t:
-            status = "inherited"
+            status = "inherited" if path in eff_flat else "dropped"
         else:
             status = "added"
         rows.append(
@@ -200,7 +305,7 @@ def diff_maps(template_values: Any, override_values: Any) -> list[dict[str, Any]
                 "path": path,
                 "template": tmpl_flat.get(path, None) if in_t else None,
                 "override": over_flat.get(path, None) if in_o else None,
-                "effective": eff_flat.get(path, over_flat.get(path, tmpl_flat.get(path))),
+                "effective": None if status == "dropped" else eff_flat.get(path, over_flat.get(path, tmpl_flat.get(path))),
                 "status": status,
             }
         )
@@ -219,7 +324,13 @@ def cluster_values_diff(
     for chart in charts:
         values, source, rel, error = load_chart_values(template_path, chart)
         override = overrides_for_release(cluster, chart["name"])
-        entries = diff_maps(values if isinstance(values, dict) else {}, override or {})
+        strategy, replace_keys = resolve_strategy(chart, override_entry(cluster, chart["name"]))
+        entries = diff_maps(
+            values if isinstance(values, dict) else {},
+            override or {},
+            strategy=strategy,
+            replace_keys=replace_keys,
+        )
         if override is None:
             for entry in entries:
                 entry["override"] = None
@@ -233,6 +344,9 @@ def cluster_values_diff(
                 "values_source": source,
                 "values_path": rel,
                 "has_override": override is not None,
+                "values_strategy": strategy,
+                "replace_keys": list(replace_keys),
+                "dropped": sum(1 for entry in entries if entry["status"] == "dropped"),
                 "error": error,
                 "entries": entries,
             }
@@ -278,6 +392,12 @@ def collect_chart_issues(
         dupes = {name for name in names if names.count(name) > 1}
         for name in sorted(dupes):
             issues.append(f"Chart duplicado name={name!r} en {rel}")
+        for raw in doc.get("charts") or []:
+            if isinstance(raw, dict) and raw.get("values_strategy") and not parse_strategy(raw.get("values_strategy")):
+                issues.append(
+                    f"values_strategy={raw['values_strategy']!r} del chart {raw.get('name')!r} en {rel} "
+                    f"no es válida ({' | '.join(VALUES_STRATEGIES)})"
+                )
         for chart in charts:
             for dep in chart.get("depends_on") or []:
                 if dep not in names:
@@ -337,6 +457,11 @@ def collect_chart_issues(
             if "values_inline" in item and inline is not None and not isinstance(inline, (dict, list)):
                 issues.append(
                     f"values_overrides.release={release!r} en {rel}: values_inline debe ser YAML mapa/lista"
+                )
+            if item.get("values_strategy") and not parse_strategy(item.get("values_strategy")):
+                issues.append(
+                    f"values_overrides.release={release!r} en {rel}: "
+                    f"values_strategy={item['values_strategy']!r} no es válida ({' | '.join(VALUES_STRATEGIES)})"
                 )
     return issues
 

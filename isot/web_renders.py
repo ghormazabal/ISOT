@@ -190,6 +190,16 @@ def register(
             payload["edit"] = can_edit() and (not ref or is_local(ref))
             return payload
 
+    @app.get("/api/renders/drift")
+    def renders_drift(ref: str | None = Query(default=None)) -> dict[str, Any]:
+        """Deriva ampliada: archivos managed/drifted/manual/missing y capturas observadas."""
+        from isot.drift import drift_report
+
+        with render_root(ref) as root:
+            payload = drift_report(root)
+        payload["ref"] = ref
+        return payload
+
     @app.get("/api/renders/compare")
     def renders_compare(
         base: str = Query(...),

@@ -79,6 +79,21 @@ compara contra la carpeta destino (`target_diff`) y prepara el «apply»
 solo repo**; la carpeta destino es siempre una carpeta del mismo repo de datos
 y ISoT nunca escribe de un repositorio a otro.
 
+### Capas externas y deriva (`isot/layers.py`, `isot/drift.py`, `isot/rules/layers.py`)
+Opcional y de **solo lectura**. `layers.yaml` declara las capas de despliegue
+que viven en el mismo repo de datos (carpeta + dialecto: `k8s`, `helm-values`,
+`ansible-vars`, `env`, `model`). Parsers tolerantes extraen de ellas los
+valores compartidos (IPs, CIDRs, VLANs, hostnames, endpoints syslog/NTP/DNS) y
+`cross_check` los compara con el inventario canónico (subredes y VLANs de la
+topología, hostnames de devices y nodos, `topology.services`): regla XREF-001 y
+CLI `isot xref`. Con varios repos de datos, `isot xref --against` compara los
+valores compartidos de dos repos **sin escribir en ninguno** (sigue sin haber
+escrituras entre repositorios). `isot/drift.py` generaliza el diff de renders:
+clasifica los archivos de las carpetas de salida y de las capas como `managed`,
+`drifted`, `manual` o `missing`, y compara una captura de values vivos
+(`observed:` o `observed/<sitio>/<clúster>/<release>.yaml`) con el overlay
+declarado (regla DRIFT-OBS-001). CLI `isot drift`, API `GET /api/renders/drift`.
+
 ### Edición: Guardar vs Commit (`isot/wizard.py`, `isot/worktree.py`)
 Guardar y hacer commit son acciones separadas:
 

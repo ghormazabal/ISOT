@@ -860,6 +860,14 @@ td {
   color: #8ee0c0;
 }
 
+/* Clave de los defaults que el override con estrategia replace pierde (K8S-VAL-001). */
+.value-tag.dropped,
+.diff-row.dropped td:last-child,
+.swatch.dropped {
+  background: #5a2424;
+  color: #f0a0a0;
+}
+
 .value-tag.missing {
   background: #5a2424;
   color: #f0a0a0;
@@ -936,7 +944,8 @@ td {
   background: rgba(30, 74, 58, 0.35);
 }
 
-.diff-row.removed {
+.diff-row.removed,
+.diff-row.dropped {
   background: rgba(90, 36, 36, 0.35);
 }
 

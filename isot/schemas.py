@@ -21,7 +21,9 @@ from typing import Any, Iterator
 
 from isot import ingest
 from isot.cabling import ARCH_COLLAPSED, ARCH_CUSTOM, ARCH_SPINE_LEAF, ATTACH_KINDS, PAIR_POLICIES
+from isot.helm import VALUES_STRATEGIES
 from isot.inventory import iter_template_files, iter_yaml_files, load_catalog, load_yaml
+from isot.layers import DIALECTS, LAYERS_FILE, OBSERVED_DIR, SERVICE_KEYS
 from isot.paths import tool_root
 from isot.rules.model import OVERRIDE_SEVERITIES
 
@@ -44,6 +46,28 @@ def _str(description: str | None = None, *, nullable: bool = True, **extra: Any)
 def _opt(schema: dict[str, Any]) -> dict[str, Any]:
     """Campo que puede quedar vacío ("" o null) cuando el dato es desconocido."""
     return {"anyOf": [schema, {"type": "null"}, {"const": ""}], **({"description": schema["description"]} if "description" in schema else {})}
+
+
+def _values_strategy(scope: str) -> dict[str, Any]:
+    return {
+        "enum": list(VALUES_STRATEGIES),
+        "description": (
+            f"Cómo se combinan los values en {scope}: merge (deep-merge, por defecto) o "
+            "replace (el override reemplaza el árbol de los defaults del chart). "
+            "Con replace, las claves hermanas omitidas se pierden: K8S-VAL-001."
+        ),
+    }
+
+
+def _replace_keys(scope: str) -> dict[str, Any]:
+    return {
+        "type": "array",
+        "items": _str(nullable=False, minLength=1),
+        "description": (
+            f"Bloques de {scope} que se reemplazan enteros aunque la estrategia sea merge "
+            "(ruta con puntos, p.ej. customValues o ingress.hosts)."
+        ),
+    }
 
 
 def _defs() -> dict[str, Any]:
@@ -254,6 +278,18 @@ def _topology_schema() -> dict[str, Any]:
                     "properties": {"name": _str(), "kind": _str(), "path": _str()},
                 },
             },
+            "services": {
+                "type": "object",
+                "description": "Endpoints canónicos del sitio. Son la referencia de XREF-001 cuando una capa declara syslog/NTP/DNS.",
+                "properties": {
+                    key: {
+                        "type": "array",
+                        "items": _str(nullable=False, minLength=1),
+                        "description": f"Servidores {key} del sitio (IP o hostname, con puerto opcional).",
+                    }
+                    for key in SERVICE_KEYS
+                },
+            },
             "undocumented_peers": {"type": "array"},
             "gaps": {"type": "array", "items": {"type": "string"}, "description": "Huecos en texto libre (se muestran en la ficha del sitio)."},
             "connection_rules": {
@@ -360,6 +396,8 @@ def _cluster_schema() -> dict[str, Any]:
                         "release": _str("name de un chart del template."),
                         "values_inline": {},
                         "values_ref": _str(),
+                        "values_strategy": _values_strategy("este override"),
+                        "replace_keys": _replace_keys("este override"),
                     },
                 },
             },
@@ -397,6 +435,8 @@ def _template_schema() -> dict[str, Any]:
                         "depends_on": {"type": "array", "items": {"type": "string"}},
                         "values_ref": _str("Ruta relativa a la carpeta del template (values/<archivo>.yaml)."),
                         "values_inline": {},
+                        "values_strategy": _values_strategy("los overrides de este chart"),
+                        "replace_keys": _replace_keys("los overrides de este chart"),
                     },
                 },
             },
@@ -447,6 +487,73 @@ def _sites_schema() -> dict[str, Any]:
             },
         },
         "$defs": _defs(),
+    }
+
+
+def _layers_schema() -> dict[str, Any]:
+    source = {
+        "type": "object",
+        "required": ["id", "dialect", "path"],
+        "description": "Archivo o carpeta de la capa, con su dialecto. Ruta relativa a layers[].path.",
+        "properties": {
+            "id": _str("Id de la fuente dentro de la capa.", nullable=False, pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$"),
+            "dialect": {
+                "enum": list(DIALECTS),
+                "description": (
+                    "k8s (manifiestos), helm-values, ansible-vars (vars.yml, group_vars, inventarios), "
+                    "env (clave=valor en .env/.conf) o model (YAML de modelo propio)."
+                ),
+            },
+            "path": _str("Archivo o carpeta, relativo a layers[].path.", nullable=False, minLength=1),
+            "site": _str("Sitio del inventario contra el que se cruza (por defecto, el de la capa)."),
+            "cluster": _str("Clúster asociado (por defecto, el de la capa)."),
+            "description": _str(),
+        },
+    }
+    layer = {
+        "type": "object",
+        "required": ["id", "path"],
+        "description": "Una capa de despliegue guardada en este mismo repositorio de datos.",
+        "properties": {
+            "id": _str("Id de la capa (infraestructura, operacion, hardening…).", nullable=False, pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$"),
+            "path": _str("Carpeta de la capa, relativa a la raíz del repo de datos.", nullable=False, minLength=1),
+            "description": _str(),
+            "site": _str("Sitio del inventario al que pertenece la capa."),
+            "cluster": _str("Clúster al que pertenece la capa."),
+            "sources": {"type": "array", "items": source},
+        },
+    }
+    observed = {
+        "type": "object",
+        "required": ["id", "path"],
+        "description": (
+            "Captura de values vivos (estado observado) asociada a un overlay declarado. "
+            f"Sin declararla, también se descubre {OBSERVED_DIR}/<sitio>/<clúster>/<release>.yaml."
+        ),
+        "properties": {
+            "id": _str("Id de la captura.", nullable=False, pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$"),
+            "path": _str("Archivo YAML, relativo a la raíz del repo de datos.", nullable=False, minLength=1),
+            "site": _str("Sitio del clúster."),
+            "cluster": _str("cluster_name del overlay declarado."),
+            "release": _str("Release (chart del template); vacío = todos los del template."),
+            "description": _str(),
+        },
+    }
+    return {
+        "$schema": DRAFT,
+        "$id": "isot:schemas/layers",
+        "title": f"Capas y fuentes externas: {LAYERS_FILE} (opcional, en la raíz del repo de datos)",
+        "description": (
+            "Declara dónde viven las capas de despliegue de este repositorio y en qué dialecto, "
+            "para cruzar sus valores compartidos con el inventario (XREF-001) y comparar el "
+            "estado observado con el declarado (DRIFT-OBS-001). ISoT solo las lee."
+        ),
+        "type": "object",
+        "properties": {
+            "version": {"const": 1},
+            "layers": {"type": "array", "items": layer},
+            "observed": {"type": "array", "items": observed},
+        },
     }
 
 
@@ -582,6 +689,7 @@ def build_schemas() -> dict[str, dict[str, Any]]:
         "device.schema.json": _device_schema(),
         "cluster.schema.json": _cluster_schema(),
         "cluster-template.schema.json": _template_schema(),
+        "layers.schema.json": _layers_schema(),
     }
     out.update(_ingest_schemas())
     from isot.render_schemas import render_schemas
@@ -645,6 +753,8 @@ def repo_documents(repo: Path) -> Iterator[tuple[str, Path]]:
             topo = child / "topology" / "index.yaml"
             if topo.is_file():
                 yield "topology.schema.json", topo
+    if (repo / LAYERS_FILE).is_file():
+        yield "layers.schema.json", repo / LAYERS_FILE
     if (repo / "renders.yaml").is_file():
         yield "renders.schema.json", repo / "renders.yaml"
     manifests = repo / "manifest-templates"

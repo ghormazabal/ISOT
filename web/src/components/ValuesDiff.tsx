@@ -13,6 +13,7 @@ const STATUS_LABEL: Record<ValuesDiffEntry["status"], string> = {
   inherited: "heredado",
   overridden: "sobrescrito",
   added: "efectivo (añadido)",
+  dropped: "perdido (replace)",
 };
 
 export function ValuesDiffView({ diff, onOpenTemplate, onOpenCluster }: Props) {
@@ -39,6 +40,7 @@ export function ValuesDiffView({ diff, onOpenTemplate, onOpenCluster }: Props) {
       inherited: all.filter((item) => item.status === "inherited").length,
       overridden: all.filter((item) => item.status === "overridden").length,
       added: all.filter((item) => item.status === "added").length,
+      dropped: all.filter((item) => item.status === "dropped").length,
     };
   }, [diff.releases]);
 
@@ -83,6 +85,11 @@ export function ValuesDiffView({ diff, onOpenTemplate, onOpenCluster }: Props) {
         <li>
           <i className="swatch added" /> efectivo / añadido ({counts.added})
         </li>
+        {counts.dropped > 0 ? (
+          <li title="Claves de los defaults del chart que el override con estrategia replace pierde (K8S-VAL-001)">
+            <i className="swatch dropped" /> perdido por replace ({counts.dropped})
+          </li>
+        ) : null}
         <li>
           <label className="diff-filter">
             <input
@@ -117,6 +124,9 @@ function ReleaseBlock({ release }: { release: ValuesDiffRelease }) {
         <span className="muted">
           {release.chart} · {release.version || "versión faltante"} · {release.values_source}
           {release.has_override ? " · con override" : " · sin override"}
+          {release.values_strategy === "replace" ? " · replace" : null}
+          {release.replace_keys.length > 0 ? ` · replace: ${release.replace_keys.join(", ")}` : null}
+          {release.dropped > 0 ? ` · ${release.dropped} clave(s) perdida(s)` : null}
         </span>
       </button>
       {open ? (
@@ -143,8 +153,12 @@ function ReleaseBlock({ release }: { release: ValuesDiffRelease }) {
                   <tr key={entry.path} className={`diff-row ${entry.status}`}>
                     <td className="mono">{entry.path}</td>
                     <td className="mono">{entry.status === "added" ? "—" : formatValue(entry.template)}</td>
-                    <td className="mono">{entry.status === "inherited" ? "—" : formatValue(entry.override)}</td>
-                    <td className="mono effective-cell">{formatValue(entry.effective)}</td>
+                    <td className="mono">
+                      {entry.status === "inherited" || entry.status === "dropped" ? "—" : formatValue(entry.override)}
+                    </td>
+                    <td className="mono effective-cell">
+                      {entry.status === "dropped" ? "—" : formatValue(entry.effective)}
+                    </td>
                     <td>{STATUS_LABEL[entry.status]}</td>
                   </tr>
                 ))}

@@ -103,7 +103,22 @@
             ],
             "description": "Ruta relativa a la carpeta del template (values/<archivo>.yaml)."
           },
-          "values_inline": {}
+          "values_inline": {},
+          "values_strategy": {
+            "enum": [
+              "merge",
+              "replace"
+            ],
+            "description": "Cómo se combinan los values en los overrides de este chart: merge (deep-merge, por defecto) o replace (el override reemplaza el árbol de los defaults del chart). Con replace, las claves hermanas omitidas se pierden: K8S-VAL-001."
+          },
+          "replace_keys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Bloques de los overrides de este chart que se reemplazan enteros aunque la estrategia sea merge (ruta con puntos, p.ej. customValues o ingress.hosts)."
+          }
         }
       }
     },
