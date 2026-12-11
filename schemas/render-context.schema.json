@@ -72,6 +72,17 @@
       },
       "description": "VMs (del clúster si hay, si no del sitio)."
     },
+    "fabric": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/fabric"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Modelo sites/<sitio>/fabric/ (ASN, VXLAN/VNI, peers, syslog, NTP) o null si el sitio no lo declara."
+    },
     "deployment": {
       "oneOf": [
         {
@@ -1471,6 +1482,63 @@
         "cycles": {
           "type": "array",
           "description": "Ciclos de dependencias detectados (DEP-002)."
+        }
+      }
+    },
+    "fabric": {
+      "type": "object",
+      "description": "Fabric opcional del sitio.",
+      "properties": {
+        "site": {
+          "type": "string",
+          "description": "Id del sitio."
+        },
+        "asn": {
+          "type": "object",
+          "description": "rol → ASN (spine, leaf, border)."
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "ASN por rol, con private."
+        },
+        "vxlan": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Mapeo VLAN → VNI."
+        },
+        "peers": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Peers BGP externos (remote_asn, peer_ip)."
+        },
+        "syslog": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Servidor de syslog."
+          },
+          "description": "Syslog del fabric."
+        },
+        "ntp": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Servidor NTP."
+          },
+          "description": "NTP del fabric."
         }
       }
     }

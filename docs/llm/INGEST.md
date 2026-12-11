@@ -64,7 +64,10 @@ _ingest/state.yaml | provenance.yaml | gaps.yaml          # metadatos de ingesta
 - Un template se resuelve en este orden: sitio, global del repo y, al final,
   la biblioteca de ISoT (`templates/cluster-templates/`). No copies un
   template de la biblioteca si ya sirve tal cual: basta con `template_ref`.
-- `isot init --scaffold DIR` crea un repo vacío con esta estructura y CI.
+- `isot init --scaffold DIR` crea un repo vacío con esta estructura, CI y un
+  `.gitignore` que deja fuera backups, evidencias, reportes, cachés,
+  certificados y kubeconfigs (`HYG-001` marca los que igual se versionen).
+  El índice `evidence/index.yaml` sí puede versionarse: solo lleva punteros.
 
 ### 1.2 Identificadores y nombres
 

@@ -107,7 +107,8 @@ Herramienta (este repositorio: código, plantillas y ejemplos, sin datos reales)
 ├── schemas/                            # JSON Schema del formato del repo de datos (generado)
 ├── examples/
 │   ├── demo-repo/                      # Inventario de ejemplo (base de isot demo)
-│   └── messy-source/                   # Ejemplo de ingesta: fuentes desordenadas → repo esperado
+│   ├── messy-source/                   # Ejemplo de ingesta: fuentes desordenadas → repo esperado
+│   └── three-layer-repo/               # Tres capas ficticias (lab1); avisos dejados a propósito
 ├── docs/                               # rules.md, renders/GUIDE.md, llm/{INGEST,RENDERS}.md, dev/, images/
 ├── isot.example.yaml                   # Plantilla de configuración (isot.yaml va en .gitignore)
 └── .github/{actions/validate,workflows/validate-data-repo.yml}  # CI para repos de datos
@@ -826,6 +827,12 @@ herramienta. Para eso está `isot demo`.
 que **comparte** el template `rke2-rancher-hybrid-calico` y un enlace DCI
 (`192.0.2.0/24`, VLAN 4094, address_space `dci-overlay`). Las VLANs 2002/2003
 se repiten en ambos sitios con CIDR distintos: no colisionan.
+
+`examples/three-layer-repo/` es un solo sitio ficticio (`lab1`) con las tres
+capas (infraestructura, operación y hardening), fabric, un overlay
+`customValues` que reemplaza y omite una clave hermana, una captura observada
+distinta y un grupo heredado de `edge1`. El validador **sale 0** (son avisos).
+Cómo abrirlo: [examples/README.md](examples/README.md).
 
 MGMT001 de SITE1 es un switch de gestión genérico (`vendor: generic`,
 `model: mgmt-48x1g`, `os: nos`); el resto de switches son `leaf-32x100g`

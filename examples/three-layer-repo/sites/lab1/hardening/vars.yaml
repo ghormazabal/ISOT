@@ -1,0 +1,17 @@
+# Baseline del sitio. Sin secretos: usuarios, políticas y endpoints.
+version: 1
+mode: audit
+skip_tags:
+  - networking
+  - cni
+users:
+  - name: ops
+    groups: [wheel]
+policies:
+  - id: baseline
+    enabled: true
+    description: Baseline genérico de laboratorio
+syslog:
+  - 10.0.8.10
+ntp:
+  - 10.0.8.11

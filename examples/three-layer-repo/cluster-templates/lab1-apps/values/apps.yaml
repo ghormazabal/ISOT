@@ -1,0 +1,9 @@
+# Defaults del chart. customValues se reemplaza entero (no se combina).
+customValues:
+  ingress:
+    enabled: true
+  hosts:
+    - apps.lab1.example.net
+  replicas: 2
+image:
+  tag: "1.4.2"

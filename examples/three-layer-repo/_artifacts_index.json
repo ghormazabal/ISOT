@@ -1,0 +1,12 @@
+{
+  "manifest_templates": [],
+  "renders": {
+    "path": "renders.yaml",
+    "exists": false,
+    "instances": [],
+    "target_dir": "rendered",
+    "errors": 0
+  },
+  "rendered": [],
+  "ingest": []
+}

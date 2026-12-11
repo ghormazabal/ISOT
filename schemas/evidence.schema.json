@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "isot:schemas/evidence",
+  "title": "Punteros de evidencia: evidence/index.yaml (opcional)",
+  "description": "Asocia una corrida con el commit del repo de datos, la fecha, la herramienta y la URL o ruta externa del reporte. El reporte no se guarda en git (HYG-001, EVI-001).",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "tool",
+          "report",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^(local|[0-9a-f]{7,64})$",
+            "description": "SHA del repo de datos (7-64 hex) o local."
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}",
+            "description": "Fecha ISO (YYYY-MM-DD)."
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Herramienta que produjo la corrida."
+          },
+          "report": {
+            "type": "string",
+            "minLength": 1,
+            "description": "URL (https://…) o ruta externa al reporte. No un archivo de este repo."
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "fail",
+              "unknown"
+            ]
+          },
+          "site": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -228,6 +228,15 @@ higiene de `LIFE-001`, y `K8S-KEEP-001` avisa de los recursos
 `helm.sh/resource-policy: keep` que quedan huérfanos al apagarlos. Todo en
 [docs/llm/RENDERS.md](docs/llm/RENDERS.md) §10.
 
+También opcional, y en el mismo documento §12: `sites/<sitio>/fabric/`
+(`FAB-001` … `FAB-003`), `sites/<sitio>/hardening/vars.yaml` (`HARD-001`,
+sin secretos), la higiene de artefactos versionados (`HYG-001`; el
+`.gitignore` de `isot init --scaffold` ya los cubre), restos al clonar un
+sitio (`CLONE-001`), punteros de evidencia en `evidence/index.yaml`
+(`EVI-001`, el reporte no se versiona) y procedimientos en `procedures/`
+(`PROC-001`). El ejemplo de aceptación es `examples/three-layer-repo/`
+(sitio ficticio `lab1`): el validador sale 0 con avisos dejados a propósito.
+
 La vista previa del wizard evalúa el estado propuesto. Errores **nuevos**
 bloquean Confirmar; warnings nuevos exigen checkbox `accept_warnings`.
 Comparar distingue hallazgos añadidos y resueltos entre refs.

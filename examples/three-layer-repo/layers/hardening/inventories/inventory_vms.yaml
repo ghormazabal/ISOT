@@ -1,0 +1,5 @@
+all:
+  children:
+    lab1_vms:
+      hosts:
+        lab1-vm-01: {}

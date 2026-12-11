@@ -1,0 +1,13 @@
+# JSON genérico de aprovisionamiento inicial del fabric de un sitio.
+# No nombra ningún NOS ni fabricante: ASN, VXLAN/VNI, peers BGP, syslog y NTP.
+id: fabric-switch
+version: 1
+description: JSON genérico de aprovisionamiento inicial de un fabric (ASN, VXLAN/VNI, peers, syslog y NTP)
+scope: site
+tags: [fabric, network]
+params: {}
+outputs:
+  - template: switch.json.j2
+    mode: single
+    path: fabric-switch.json
+    header: false

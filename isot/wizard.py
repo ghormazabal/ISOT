@@ -1303,6 +1303,9 @@ def site_preview(repo: Path, body: dict[str, Any]) -> dict[str, Any]:
             {"path": "infra_range", "value": infra_range or src_range, "auto": not bool(infra_range), "origin": "plantilla " + template_site_id},
         ],
     }
+    from isot.clone import preview_warnings
+
+    preview["warnings"] = preview_warnings(template_site_id, new_id, files)
     return attach_preview_graph(repo, preview, new_id)
 
 

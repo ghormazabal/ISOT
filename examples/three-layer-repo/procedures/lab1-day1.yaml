@@ -1,0 +1,20 @@
+version: 1
+id: lab1-day1
+site: lab1
+cluster: lab1-apps
+phase: day-1
+deployment: lab1-apps
+steps:
+  - id: pre-ntp
+    title: Comprobar el NTP del sitio
+    prechecks:
+      - el endpoint ntp de services responde
+    postchecks: []
+  - id: apply-apps
+    title: Aplicar el release apps
+    components: [apps]
+    prechecks:
+      - el overlay declara customValues
+    postchecks:
+      - los pods del release están listos
+rollback: revierte el commit del overlay de lab1-apps

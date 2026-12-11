@@ -1,0 +1,6 @@
+- name: day-1 de lab1
+  hosts: lab1_bm
+  tasks:
+    - name: comprobar el baseline
+      debug:
+        msg: sin cambios de red

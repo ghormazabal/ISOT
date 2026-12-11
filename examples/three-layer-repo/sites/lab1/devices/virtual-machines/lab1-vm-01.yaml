@@ -1,0 +1,11 @@
+hostname: lab1-vm-01
+role: worker
+kind: vm
+vendor: generic
+model: vm-2vcpu
+os: Ubuntu 24.04
+networking:
+  - interface: eth0
+    ip: 10.0.8.21/24
+    gateway: 10.0.8.1
+    vlan: 100

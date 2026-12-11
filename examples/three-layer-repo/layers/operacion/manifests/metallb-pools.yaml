@@ -1,0 +1,8 @@
+# Editado a mano: ningún render de ISoT genera este archivo (deriva manual).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab1-pool-note
+  namespace: metallb-system
+data:
+  note: pool de ejemplo editado a mano

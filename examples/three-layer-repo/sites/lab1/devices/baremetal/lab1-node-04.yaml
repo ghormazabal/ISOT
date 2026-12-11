@@ -1,0 +1,12 @@
+hostname: lab1-node-04
+role: worker
+kind: baremetal
+vendor: generic
+model: compute-2u
+cluster_ref: lab1-apps
+os: Ubuntu 24.04
+networking:
+  - interface: eth0
+    ip: 10.0.8.14/24
+    gateway: 10.0.8.1
+    vlan: 100

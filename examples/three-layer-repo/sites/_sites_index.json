@@ -1,0 +1,12 @@
+[
+  {
+    "id": "lab1",
+    "name": "LAB1",
+    "path": "sites/lab1",
+    "description": "Laboratorio ficticio que muestra infraestructura, operación y hardening.",
+    "device_count": 6,
+    "cluster_count": 1,
+    "address_spaces": [],
+    "inter_site_links": []
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "hostname": "lab1-node-01",
+    "site": "lab1",
+    "role": "control-plane",
+    "ip": "10.0.8.11/24",
+    "path": "sites/lab1/devices/baremetal/lab1-node-01.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "lab1-apps",
+    "cluster_ref_site": "lab1",
+    "links": []
+  },
+  {
+    "hostname": "lab1-node-02",
+    "site": "lab1",
+    "role": "control-plane",
+    "ip": "10.0.8.12/24",
+    "path": "sites/lab1/devices/baremetal/lab1-node-02.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "lab1-apps",
+    "cluster_ref_site": "lab1",
+    "links": []
+  },
+  {
+    "hostname": "lab1-node-03",
+    "site": "lab1",
+    "role": "control-plane",
+    "ip": "10.0.8.13/24",
+    "path": "sites/lab1/devices/baremetal/lab1-node-03.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "lab1-apps",
+    "cluster_ref_site": "lab1",
+    "links": []
+  },
+  {
+    "hostname": "lab1-node-04",
+    "site": "lab1",
+    "role": "worker",
+    "ip": "10.0.8.14/24",
+    "path": "sites/lab1/devices/baremetal/lab1-node-04.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "lab1-apps",
+    "cluster_ref_site": "lab1",
+    "links": []
+  },
+  {
+    "hostname": "lab1-node-05",
+    "site": "lab1",
+    "role": "worker",
+    "ip": "10.0.8.15/24",
+    "path": "sites/lab1/devices/baremetal/lab1-node-05.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "lab1-apps",
+    "cluster_ref_site": "lab1",
+    "links": []
+  },
+  {
+    "hostname": "lab1-vm-01",
+    "site": "lab1",
+    "role": "worker",
+    "ip": "10.0.8.21/24",
+    "path": "sites/lab1/devices/virtual-machines/lab1-vm-01.yaml",
+    "kind": "virtual-machines",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": []
+  }
+]

@@ -283,6 +283,10 @@ def render_context_schema() -> dict[str, Any]:
             "clusters": _arr({"$ref": "#/$defs/cluster"}, "Clústeres del sitio."),
             "cluster": {"oneOf": [{"$ref": "#/$defs/cluster"}, {"type": "null"}], "description": "Clúster de la instancia (scope cluster) o null."},
             "vms": _arr({"$ref": "#/$defs/device"}, "VMs (del clúster si hay, si no del sitio)."),
+            "fabric": {
+                "oneOf": [{"$ref": "#/$defs/fabric"}, {"type": "null"}],
+                "description": "Modelo sites/<sitio>/fabric/ (ASN, VXLAN/VNI, peers, syslog, NTP) o null si el sitio no lo declara.",
+            },
             "deployment": {
                 "oneOf": [{"$ref": "#/$defs/deployment"}, {"type": "null"}],
                 "description": "Modelo de despliegue del clúster (o del sitio si no hay uno por clúster); null si no existe deployments/.",
@@ -300,6 +304,18 @@ def render_context_schema() -> dict[str, Any]:
             "chart": chart,
             "component": component,
             "deployment": deployment,
+            "fabric": _obj(
+                {
+                    "site": _s("Id del sitio.", nullable=False),
+                    "asn": {"type": "object", "description": "rol → ASN (spine, leaf, border)."},
+                    "roles": _arr({"type": "object"}, "ASN por rol, con private."),
+                    "vxlan": _arr({"type": "object"}, "Mapeo VLAN → VNI."),
+                    "peers": _arr({"type": "object"}, "Peers BGP externos (remote_asn, peer_ip)."),
+                    "syslog": _arr(_s("Servidor de syslog."), "Syslog del fabric."),
+                    "ntp": _arr(_s("Servidor NTP."), "NTP del fabric."),
+                },
+                "Fabric opcional del sitio.",
+            ),
         },
     }
 

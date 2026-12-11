@@ -64,6 +64,13 @@
           "items": {
             "$ref": "#/$defs/ip"
           }
+        },
+        "cloned_from": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id del sitio o plantilla de origen si este sitio se copió. CLONE-001 busca restos de ese id."
         }
       }
     },

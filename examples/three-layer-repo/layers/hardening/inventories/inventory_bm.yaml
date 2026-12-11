@@ -1,0 +1,9 @@
+all:
+  children:
+    lab1_bm:
+      hosts:
+        lab1-node-01: {}
+        lab1-node-02: {}
+        lab1-node-03: {}
+        lab1-node-04: {}
+        lab1-node-05: {}

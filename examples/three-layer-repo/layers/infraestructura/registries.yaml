@@ -1,0 +1,4 @@
+mirrors:
+  registry.example.invalid:
+    endpoint:
+      - https://registry.example.invalid

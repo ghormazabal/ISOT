@@ -15,6 +15,7 @@ import tempfile
 from pathlib import Path
 
 from isot import config as isot_config
+from isot.hygiene import SCAFFOLD_GITIGNORE_EXTRA
 from isot.indexer import write_indexes
 from isot.paths import bundled_templates_dir, demo_repo_dir, is_data_repo
 
@@ -33,8 +34,12 @@ sites.yaml                 # catálogo de sitios y espacios de direcciones
 sites/<id>/topology/       # subnets, VLANs, reglas de cableado
 sites/<id>/devices/        # baremetal, network, virtual-machines
 sites/<id>/clusters/       # clústeres (template_ref → cluster-templates)
+sites/<id>/fabric/         # opcional: ASN, VXLAN/VNI, peers, syslog y NTP
+sites/<id>/hardening/      # opcional: vars de baseline (sin secretos)
 cluster-templates/         # templates propios (prioridad sobre los de ISoT)
 site-templates/            # plantillas de sitio propias para el wizard
+evidence/index.yaml        # opcional: punteros a evidencias (el reporte queda fuera de git)
+procedures/                # opcional: procedimientos enlazados a deployments/
 ```
 
 El primer sitio se crea con el wizard «Nuevo sitio» (`isot web --edit`).
@@ -42,11 +47,14 @@ Los `_*_index.json` se regeneran con `isot index` y el validador corre con
 `isot validate` (también en CI, ver `.github/workflows/isot-validate.yml`).
 """
 
-SCAFFOLD_GITIGNORE = """# Configuración local de ISoT (rutas de tu máquina)
-isot.yaml
-__pycache__/
-.DS_Store
-"""
+SCAFFOLD_GITIGNORE = (
+    "# Configuración local de ISoT (rutas de tu máquina)\n"
+    "isot.yaml\n"
+    "__pycache__/\n"
+    ".DS_Store\n"
+    "\n"
+    + SCAFFOLD_GITIGNORE_EXTRA
+)
 
 SCAFFOLD_WORKFLOW = """name: Validar inventario ISoT
 

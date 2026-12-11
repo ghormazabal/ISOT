@@ -22,10 +22,14 @@ from typing import Any, Iterator
 from isot import ingest
 from isot.cabling import ARCH_COLLAPSED, ARCH_CUSTOM, ARCH_SPINE_LEAF, ATTACH_KINDS, PAIR_POLICIES
 from isot.deployments import DEPLOYMENTS_DIR, INPUT_KINDS, OWNERS, PHASES, TOOLS
+from isot.evidence import EVIDENCE_DIR, RESULTS
+from isot.fabric import FABRIC_DIR, ROLES
+from isot.hardening import HARDENING_DIR, MODES, VARS_NAMES
 from isot.helm import VALUES_STRATEGIES
 from isot.inventory import iter_template_files, iter_yaml_files, load_catalog, load_yaml
 from isot.layers import DIALECTS, LAYERS_FILE, OBSERVED_DIR, SERVICE_KEYS
 from isot.lifecycle import DRAFT_MAX_DAYS, STATUSES
+from isot.procedures import PROCEDURES_DIR
 from isot.paths import tool_root
 from isot.rules.model import OVERRIDE_SEVERITIES
 
@@ -250,6 +254,9 @@ def _topology_schema() -> dict[str, Any]:
                     "vlan_range": _opt(_str("Rango de VLANs del sitio, p.ej. \"2000-2099\".")),
                     "dns_servers": {"type": "array", "items": {"$ref": "#/$defs/ip"}},
                     "ntp_servers": {"type": "array", "items": {"$ref": "#/$defs/ip"}},
+                    "cloned_from": _str(
+                        "Id del sitio o plantilla de origen si este sitio se copió. CLONE-001 busca restos de ese id."
+                    ),
                 },
             },
             "architecture": {"enum": [ARCH_SPINE_LEAF, ARCH_COLLAPSED, ARCH_CUSTOM]},
@@ -803,6 +810,225 @@ def _ingest_schemas() -> dict[str, dict[str, Any]]:
     }
 
 
+def _asn_value() -> dict[str, Any]:
+    number = {"type": "integer", "minimum": 1, "maximum": 4294967294, "description": "ASN (1..4294967294)."}
+    return {
+        "anyOf": [
+            number,
+            {
+                "type": "object",
+                "required": ["asn"],
+                "properties": {
+                    "asn": number,
+                    "private": {
+                        "type": "boolean",
+                        "description": "true (por defecto en un rol): FAB-003 si el ASN no es privado (RFC 6996).",
+                    },
+                },
+            },
+        ]
+    }
+
+
+def _fabric_schema() -> dict[str, Any]:
+    return {
+        "$schema": DRAFT,
+        "$id": "isot:schemas/fabric",
+        "title": f"Fabric opcional: sites/<sitio>/{FABRIC_DIR}/*.yaml",
+        "description": (
+            "ASN por rol, mapeo VLAN→VNI, peers BGP externos y syslog/NTP del fabric. "
+            "Sin la carpeta, el sitio no tiene fabric. FAB-001…FAB-003."
+        ),
+        "type": "object",
+        "properties": {
+            "version": {"const": 1},
+            "roles": {
+                "type": "object",
+                "description": "ASN por rol. private vale true si se omite.",
+                "properties": {role: _asn_value() for role in ROLES},
+            },
+            "vxlan": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["vlan", "vni"],
+                    "properties": {
+                        "vlan": {"$ref": "#/$defs/vlan"},
+                        "vni": {"type": "integer", "minimum": 1, "description": "VNI. FAB-001 si se repite."},
+                        "name": _str(),
+                    },
+                },
+            },
+            "peers": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["name", "remote_asn", "peer_ip"],
+                    "properties": {
+                        "name": _str(nullable=False, minLength=1),
+                        "remote_asn": {"type": "integer", "minimum": 1, "maximum": 4294967294},
+                        "peer_ip": {"$ref": "#/$defs/ip"},
+                        "local_ip": _opt({"$ref": "#/$defs/ip"}),
+                        "private": {
+                            "type": "boolean",
+                            "description": "Solo si es true se exige que remote_asn sea privado (FAB-003).",
+                        },
+                        "description": _str(),
+                    },
+                },
+            },
+            "syslog": {"type": "array", "items": _str(nullable=False, minLength=1)},
+            "ntp": {"type": "array", "items": _str(nullable=False, minLength=1)},
+        },
+        "$defs": _defs(),
+    }
+
+
+def _hardening_schema() -> dict[str, Any]:
+    return {
+        "$schema": DRAFT,
+        "$id": "isot:schemas/hardening",
+        "title": f"Vars de hardening: sites/<sitio>/{HARDENING_DIR}/vars.yaml (opcional, sin secretos)",
+        "description": (
+            "Usuarios permitidos, políticas y flags de syslog/NTP. No pongas contraseñas, "
+            "tokens ni claves: ING-SEC-001 y el sentido común. HARD-001 compara syslog y NTP "
+            "con topology.services."
+        ),
+        "type": "object",
+        "properties": {
+            "version": {"const": 1},
+            "mode": {"enum": list(MODES), "description": "audit (solo informa) o remediate (aplica)."},
+            "skip_tags": {"type": "array", "items": _str(nullable=False, minLength=1)},
+            "users": {
+                "type": "array",
+                "items": {
+                    "anyOf": [
+                        _str(nullable=False, minLength=1),
+                        {
+                            "type": "object",
+                            "required": ["name"],
+                            "properties": {
+                                "name": _str(nullable=False, minLength=1),
+                                "groups": {"type": "array", "items": _str(nullable=False, minLength=1)},
+                            },
+                        },
+                    ]
+                },
+            },
+            "policies": {
+                "type": "array",
+                "items": {
+                    "anyOf": [
+                        _str(nullable=False, minLength=1),
+                        {
+                            "type": "object",
+                            "required": ["id"],
+                            "properties": {
+                                "id": _str(nullable=False, minLength=1),
+                                "enabled": {"type": "boolean"},
+                                "description": _str(),
+                            },
+                        },
+                    ]
+                },
+            },
+            "syslog": {
+                "anyOf": [
+                    {"type": "array", "items": _str(nullable=False, minLength=1)},
+                    {
+                        "type": "object",
+                        "properties": {
+                            "enabled": {"type": "boolean"},
+                            "servers": {"type": "array", "items": _str(nullable=False, minLength=1)},
+                        },
+                    },
+                ]
+            },
+            "ntp": {
+                "anyOf": [
+                    {"type": "array", "items": _str(nullable=False, minLength=1)},
+                    {
+                        "type": "object",
+                        "properties": {
+                            "enabled": {"type": "boolean"},
+                            "servers": {"type": "array", "items": _str(nullable=False, minLength=1)},
+                        },
+                    },
+                ]
+            },
+        },
+    }
+
+
+def _evidence_schema() -> dict[str, Any]:
+    return {
+        "$schema": DRAFT,
+        "$id": "isot:schemas/evidence",
+        "title": f"Punteros de evidencia: {EVIDENCE_DIR}/index.yaml (opcional)",
+        "description": (
+            "Asocia una corrida con el commit del repo de datos, la fecha, la herramienta y "
+            "la URL o ruta externa del reporte. El reporte no se guarda en git (HYG-001, EVI-001)."
+        ),
+        "type": "object",
+        "properties": {
+            "version": {"const": 1},
+            "runs": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["id", "date", "tool", "report", "result"],
+                    "properties": {
+                        "id": _str(nullable=False, minLength=1),
+                        "commit": _str("SHA del repo de datos (7-64 hex) o local.", pattern=r"^(local|[0-9a-f]{7,64})$"),
+                        "date": _str("Fecha ISO (YYYY-MM-DD).", nullable=False, pattern=r"^\d{4}-\d{2}-\d{2}"),
+                        "tool": _str("Herramienta que produjo la corrida.", nullable=False, minLength=1),
+                        "report": _str("URL (https://…) o ruta externa al reporte. No un archivo de este repo.", nullable=False, minLength=1),
+                        "result": {"enum": list(RESULTS)},
+                        "site": _str(),
+                        "note": _str(),
+                    },
+                },
+            },
+        },
+    }
+
+
+def _procedures_schema() -> dict[str, Any]:
+    step = {
+        "type": "object",
+        "required": ["id", "title"],
+        "properties": {
+            "id": _str(nullable=False, minLength=1),
+            "title": _str(nullable=False, minLength=1),
+            "phase": _str("Fase (canónica o declarada en el deployment)."),
+            "components": {
+                "type": "array",
+                "items": _str(nullable=False, minLength=1),
+                "description": "Ids de componentes de deployments/. PROC-001 si no existen.",
+            },
+            "prechecks": {"type": "array", "items": _str(nullable=False, minLength=1)},
+            "postchecks": {"type": "array", "items": _str(nullable=False, minLength=1)},
+        },
+    }
+    return {
+        "$schema": DRAFT,
+        "$id": "isot:schemas/procedures",
+        "title": f"Procedimiento: {PROCEDURES_DIR}/*.yaml (opcional)",
+        "description": "Pasos, fase y verificaciones enlazados a componentes del modelo de despliegue.",
+        "type": "object",
+        "properties": {
+            "version": {"const": 1},
+            "id": _str("Por defecto, el nombre del archivo."),
+            "site": _str(),
+            "cluster": _str(),
+            "phase": _str(),
+            "deployment": _str("Id de deployments/<id>.yaml. PROC-001 si no existe."),
+            "steps": {"type": "array", "minItems": 1, "items": step},
+            "rollback": _str("Cómo deshacer la corrida, en texto."),
+        },
+    }
+
+
 def build_schemas() -> dict[str, dict[str, Any]]:
     out = {
         "sites.schema.json": _sites_schema(),
@@ -812,6 +1038,10 @@ def build_schemas() -> dict[str, dict[str, Any]]:
         "cluster-template.schema.json": _template_schema(),
         "layers.schema.json": _layers_schema(),
         "deployments.schema.json": _deployments_schema(),
+        "fabric.schema.json": _fabric_schema(),
+        "hardening.schema.json": _hardening_schema(),
+        "evidence.schema.json": _evidence_schema(),
+        "procedures.schema.json": _procedures_schema(),
     }
     out.update(_ingest_schemas())
     from isot.render_schemas import render_schemas
@@ -882,6 +1112,28 @@ def repo_documents(repo: Path) -> Iterator[tuple[str, Path]]:
         for child in sorted(deployments.iterdir()):
             if child.is_file() and not child.is_symlink() and child.suffix.lower() in {".yaml", ".yml"}:
                 yield "deployments.schema.json", child
+    for site in sites:
+        fabric = repo / site.rel_path / FABRIC_DIR
+        if fabric.is_dir():
+            for path in sorted(fabric.rglob("*")):
+                if path.is_file() and not path.is_symlink() and path.suffix.lower() in {".yaml", ".yml"} and not path.name.startswith("_"):
+                    yield "fabric.schema.json", path
+        for name in VARS_NAMES:
+            hardening = repo / site.rel_path / HARDENING_DIR / name
+            if hardening.is_file() and not hardening.is_symlink():
+                yield "hardening.schema.json", hardening
+                break
+    evidence = repo / EVIDENCE_DIR
+    for name in ("index.yaml", "index.yml"):
+        path = evidence / name
+        if path.is_file() and not path.is_symlink():
+            yield "evidence.schema.json", path
+            break
+    procedures = repo / PROCEDURES_DIR
+    if procedures.is_dir():
+        for path in sorted(procedures.rglob("*")):
+            if path.is_file() and not path.is_symlink() and path.suffix.lower() in {".yaml", ".yml"} and not path.name.startswith("_"):
+                yield "procedures.schema.json", path
     if (repo / "renders.yaml").is_file():
         yield "renders.schema.json", repo / "renders.yaml"
     manifests = repo / "manifest-templates"

@@ -1,0 +1,8 @@
+{% if fabric %}
+{{ fabric | to_json(2) }}
+{% else %}
+{
+  "site": "{{ site.id }}",
+  "fabric": null
+}
+{% endif %}

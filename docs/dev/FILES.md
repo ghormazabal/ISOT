@@ -41,6 +41,12 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `drift.py` | Deriva ampliada (`isot drift`): archivos `managed`/`drifted`/`manual`/`missing` y declarado vs estado observado | `classify_files`, `declared_values`, `diff_values`, `observed_diffs`, `drift_report`, `main` |
 | `deployments.py` | Modelo de despliegue (`deployments/<sitio\|clúster>.yaml`): componentes, herramienta, dueño, fases, `depends_on`, entradas externas y orden topológico (`isot deployments`) | `load_deployments`, `Deployment`, `Component`, `Input`, `phase_sequence`, `phase_cycles`, `ordered_components`, `precedence_order`, `ambiguous_precedence`, `unpinned_version`, `deployments_report`, `main` |
 | `lifecycle.py` | `status` (template/draft/active/canary/deprecated), fecha del último commit de un archivo e higiene del repo | `parse_status`, `last_commit_date`, `age_in_days`, `collect_entities`, `scan`, `STATUSES`, `DRAFT_MAX_DAYS` |
+| `fabric.py` | `sites/<sitio>/fabric/`: ASN por rol, VXLAN/VNI, peers, syslog/NTP | `load_fabrics`, `check_fabric`, `asn_is_private`, `fabric_context` |
+| `hardening.py` | Vars de baseline (`sites/<sitio>/hardening/vars.yaml` o capa `ansible-vars`) | `load_hardening`, `parse_vars`, `compare_services` |
+| `hygiene.py` | Patrones del `.gitignore` de scaffold y archivos versionados que los violan | `blocked_reason`, `versioned_files`, `hygiene_hits`, `SCAFFOLD_GITIGNORE_EXTRA` |
+| `clone.py` | Identificadores heredados de otro sitio (`cloned_from`) y avisos del wizard | `cloned_from`, `scan_site`, `preview_warnings` |
+| `evidence.py` | `evidence/index.yaml`: punteros a reportes externos | `load_evidence`, `index_path` |
+| `procedures.py` | `procedures/*.yaml` enlazados a `deployments/` | `load_procedures`, `check_procedures` |
 | `keep.py` | Recursos con `helm.sh/resource-policy: keep` apagados en values o manifiestos | `has_keep`, `is_disabled`, `disabled_keep_blocks`, `disabled_blocks`, `scan_manifests`, `orphan_reason`, `KeepDoc`, `Folder` |
 | `links.py` | Detalle de una conexión del grafo (y su diff entre refs) | `link_details`, `diff_details`, `view_from_tree`, `view_from_snapshot` |
 | `cabling.py` | Política de cableado (`connection_rules`) y elección de leafs/puertos | `infer_policy`, `load_or_infer`, `pick_pair`, `check_device`, `collect_connection_warnings` |
@@ -63,6 +69,11 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `layers.py` | XREF-001 (capas vs inventario) y DRIFT-OBS-001 (declarado vs observado) | `rule_xref`, `rule_observed_drift`, `layers_config` |
 | `deployments.py` | DEP-001 … DEP-004: referencias rotas, ciclos, versiones sin fijar y entradas externas del modelo de despliegue | `rule_deployment_refs`, `rule_deployment_cycles`, `rule_deployment_versions`, `rule_deployment_inputs` |
 | `lifecycle.py` | LIFE-001: higiene del `status` (borradores viejos, plantillas sin usar, `deprecated` en uso, carpetas de capas sin declarar) | `rule_lifecycle` |
+| `fabric.py` | FAB-001 … FAB-003: VNI duplicado, VLAN ausente, ASN fuera del rango privado | `rule_fabric_vni`, `rule_fabric_vlan`, `rule_fabric_asn` |
+| `hardening.py` | HARD-001: syslog/NTP de hardening contra `topology.services` | `rule_hardening` |
+| `hygiene.py` | HYG-001: backups, evidencias, cachés o material criptográfico versionados | `rule_hygiene` |
+| `clone.py` | CLONE-001: id, grupo, repo o prefijo de hostname heredados de otro sitio | `rule_clone` |
+| `records.py` | EVI-001 (puntero de evidencia) y PROC-001 (referencias de procedimientos) | `rule_evidence`, `rule_procedures` |
 | `index.py` | IDX-001: índice commiteado ausente o desactualizado | `rule_index_fresh` |
 | `renders.py` | REN-001, REN-002, K8S-NAD-002 | `rule_render_errors`, `rule_render_secrets`, `rule_nad_leaf_trunk` |
 | `ingest.py` | ING-* y secretos en el inventario | `rule_ingest_format`, `rule_ingest_gaps`, `rule_secrets` |
@@ -128,9 +139,10 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 |---|---|
 | `templates/sites/` | Plantillas de sitio (edge, cloud) del wizard «Nuevo sitio» |
 | `templates/cluster-templates/` | Biblioteca de cluster-templates (fallback) |
-| `templates/manifests/` | Templates de render incluidos (solo lectura): `netplan-node`, `netplan-per-interface`, `multus-nad`, `metallb-pools`, `core-namespaces`, `helm-values-effective`, `fleet-managedchart`, `gitops-bundle`, `ansible-inventory`, `containerd-registries`, `storage-class`, `node-config`, `apply-checklist` (ver su `README.md`) |
-| `schemas/` | JSON Schema generados (`isot schemas --write`); `render-*.schema.json`, `renders.schema.json`, `layers.schema.json`, `deployments.schema.json` |
+| `templates/manifests/` | Templates de render incluidos (solo lectura): `netplan-node`, `netplan-per-interface`, `multus-nad`, `metallb-pools`, `core-namespaces`, `helm-values-effective`, `fleet-managedchart`, `gitops-bundle`, `ansible-inventory`, `containerd-registries`, `storage-class`, `node-config`, `apply-checklist`, `fabric-switch` (ver su `README.md`) |
+| `schemas/` | JSON Schema generados (`isot schemas --write`); `render-*.schema.json`, `renders.schema.json`, `layers.schema.json`, `deployments.schema.json`, `fabric.schema.json`, `hardening.schema.json`, `evidence.schema.json`, `procedures.schema.json` |
 | `examples/demo-repo/` | Inventario ficticio (base de `isot demo` y de los tests), con `renders.yaml`, `manifest-templates/chrony-conf` y `deployments/site1-apps.yaml` |
+| `examples/three-layer-repo/` | Ejemplo ficticio de tres capas (sitio `lab1`): fabric, overlay, hardening, observado y hallazgos dejados a propósito. El validador sale 0 |
 | `examples/messy-source/` | Ejemplo de ingesta: `source/` desordenado → `expected-repo/` |
 | `scripts/serve.sh` | Instala, construye el frontend y sirve en 127.0.0.1:8000 (`--edit`, `--config`, `--repo`) |
 | `scripts/dev.sh` | API :8000 + Vite :5173 con recarga |

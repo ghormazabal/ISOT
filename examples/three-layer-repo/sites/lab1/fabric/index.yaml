@@ -1,0 +1,21 @@
+version: 1
+roles:
+  spine:
+    asn: 65001
+  leaf:
+    asn: 65002
+  border:
+    asn: 65003
+vxlan:
+  - {vlan: 100, vni: 10100, name: mgmt}
+  - {vlan: 200, vni: 10200, name: app}
+peers:
+  - name: upstream-a
+    remote_asn: 64512
+    peer_ip: 192.0.2.1
+    local_ip: 192.0.2.2
+    description: Peer de documentación (TEST-NET-1). No es privado a propósito.
+syslog:
+  - 10.0.8.10
+ntp:
+  - 10.0.8.11

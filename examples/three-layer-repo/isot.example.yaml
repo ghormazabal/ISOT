@@ -1,0 +1,7 @@
+# Ejemplo de configuración. Cópialo a isot.yaml (ese archivo no se versiona)
+# o arranca con: isot web --repo examples/three-layer-repo
+version: 1
+data_repo:
+  path: .
+edit:
+  enabled: false

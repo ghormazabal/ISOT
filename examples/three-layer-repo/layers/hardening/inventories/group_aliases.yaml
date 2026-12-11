@@ -1,0 +1,4 @@
+# Restos del sitio de origen edge1 (CLONE-001).
+edge1_bm: lab1_bm
+lab1_bm: lab1_bm
+lab1_vms: lab1_vms

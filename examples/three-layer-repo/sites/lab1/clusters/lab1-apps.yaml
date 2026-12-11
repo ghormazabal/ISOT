@@ -1,0 +1,20 @@
+cluster_name: lab1-apps
+kind: kubernetes
+distro: rke2
+version: v1.35.2
+template_ref: lab1-apps
+pod_cidr: 10.42.0.0/16
+service_cidr: 10.43.0.0/16
+nodes:
+  - {hostname: lab1-node-01, roles: [control-plane, etcd], internal_ip: 10.0.8.11}
+  - {hostname: lab1-node-02, roles: [control-plane, etcd], internal_ip: 10.0.8.12}
+  - {hostname: lab1-node-03, roles: [control-plane, etcd], internal_ip: 10.0.8.13}
+  - {hostname: lab1-node-04, roles: [worker], internal_ip: 10.0.8.14}
+  - {hostname: lab1-node-05, roles: [worker], internal_ip: 10.0.8.15}
+# El bloque customValues reemplaza el del chart y omite ingress y hosts (K8S-VAL-001).
+values_overrides:
+  - release: apps
+    replace_keys: [customValues]
+    values_inline:
+      customValues:
+        replicas: 1

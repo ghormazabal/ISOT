@@ -695,6 +695,8 @@ class ContextBuilder:
 
         deployments = self.deployments()
         chosen_deployment = deployments.for_scope(site_id, cluster)
+        from isot.fabric import fabric_context
+
         return {
             "context_version": CONTEXT_VERSION,
             "site": data["site"],
@@ -705,6 +707,7 @@ class ContextBuilder:
             "clusters": data["clusters"],
             "cluster": chosen,
             "vms": chosen["vms"] if chosen else data["vms"],
+            "fabric": fabric_context(self.ctx.root, site_id, self.ctx.sites),
             "deployment": chosen_deployment.to_dict() if chosen_deployment is not None else None,
             "deployments": [
                 item.to_dict() for item in deployments.deployments if item.site in (None, site_id)

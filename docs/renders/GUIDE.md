@@ -206,6 +206,7 @@ elegido, con buscador. Lo esencial:
 | `cluster.charts` | Un elemento por release del cluster-template con su values **efectivo** (merge/replace ya resuelto). Ojo: se escribe `chart['values']`, no `chart.values` |
 | `clusters`, `vms` | Todos los clústeres del sitio; VMs |
 | `deployment`, `deployments` | El modelo de despliegue de `deployments/` (o `None`) y todos los del sitio: fases, componentes en orden y entradas externas |
+| `fabric` | El modelo `sites/<sitio>/fabric/` (ASN, VXLAN/VNI, peers, syslog, NTP) o `None` |
 | `params` | Defaults del template + params de la instancia |
 | `instance`, `template` | id/versión de lo que se está renderizando |
 | `subnet(name)`, `subnet_by_vlan(id)`, `device(hostname)` | Búsquedas |

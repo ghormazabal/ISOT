@@ -1,0 +1,14 @@
+mode: audit
+skip_tags:
+  - networking
+  - cni
+users:
+  - name: ops
+    groups: [wheel]
+policies:
+  - id: baseline
+    enabled: true
+syslog:
+  - 10.0.8.10
+ntp:
+  - 10.0.8.11

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "generator": "isot index",
+  "files": 10,
+  "groups": {
+    "_ingest": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "cluster-templates": "933cf712e7a4aa4e566d17e0729a7ada24fce1d4",
+    "manifest-templates": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "rendered:rendered": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "renders.yaml": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "sites.yaml": "5b3e47b05c2876f2c9227d6aa9e7fc058b1950c2",
+    "sites/lab1/cluster-templates": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "sites/lab1/clusters": "ce425b36750ab639db99d899d49451b500e6fee0",
+    "sites/lab1/devices": "9c46935aa199300e4a2f6a0add44f9ed2228f5c0",
+    "sites/lab1/renders.yaml": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+  }
+}

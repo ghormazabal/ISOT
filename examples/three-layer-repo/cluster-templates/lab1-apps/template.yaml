@@ -1,0 +1,11 @@
+template_name: lab1-apps
+distro: rke2
+kubernetes_version: v1.35.2
+charts:
+  - name: apps
+    repo: oci://registry.example.invalid/charts
+    chart: apps
+    version: "1.4.2"
+    namespace: apps
+    replace_keys: [customValues]
+    values_ref: values/apps.yaml

@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from isot import bootstrap, cabling, deployments, helm, ingest, layers, lifecycle, schemas, validator
+from isot import bootstrap, cabling, deployments, evidence, fabric, hardening, helm, ingest, layers, lifecycle, schemas, validator
 from isot.indexer import write_indexes
 from isot.paths import tool_root
 from isot.rules.model import OVERRIDE_SEVERITIES
@@ -51,6 +51,9 @@ def test_schema_constants_follow_code() -> None:
     assert inputs["kind"]["enum"] == list(deployments.INPUT_KINDS)
     for name in ("cluster.schema.json", "cluster-template.schema.json", "deployments.schema.json"):
         assert built[name]["properties"]["status"]["enum"] == list(lifecycle.STATUSES)
+    assert set(built["fabric.schema.json"]["properties"]["roles"]["properties"]) == set(fabric.ROLES)
+    assert built["hardening.schema.json"]["properties"]["mode"]["enum"] == list(hardening.MODES)
+    assert built["evidence.schema.json"]["properties"]["runs"]["items"]["properties"]["result"]["enum"] == list(evidence.RESULTS)
 
 
 def test_layers_yaml_is_validated_against_its_schema(tmp_path: Path) -> None:

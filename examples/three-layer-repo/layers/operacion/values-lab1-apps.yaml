@@ -1,0 +1,3 @@
+# Overlay del clúster. customValues reemplaza el bloque y no repite ingress ni hosts.
+customValues:
+  replicas: 1

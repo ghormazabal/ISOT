@@ -1,0 +1,11 @@
+# Solo punteros. El reporte vive fuera del repo (HYG-001 bloquea el HTML versionado).
+version: 1
+runs:
+  - id: lab1-audit-2026-12-01
+    commit: 0123456789abcdef
+    date: "2026-12-01"
+    tool: audit-runner
+    report: https://reports.example.invalid/lab1/2026-12-01
+    result: pass
+    site: lab1
+    note: corrida de auditoría de laboratorio; el HTML no está en git

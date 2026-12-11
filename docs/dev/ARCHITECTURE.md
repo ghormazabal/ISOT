@@ -113,6 +113,21 @@ capas sin declarar). `isot/keep.py` encuentra los recursos con
 `helm.sh/resource-policy: keep` que quedan apagados en los values o en los
 manifiestos de una capa `k8s` o de la salida de renders (regla K8S-KEEP-001).
 
+### Fabric, hardening, higiene y procedimientos
+Opcional. `sites/<sitio>/fabric/` modela ASN por rol, VLAN→VNI, peers BGP y
+syslog/NTP (`FAB-001` … `FAB-003`); el template `fabric-switch` lo vuelca a un
+JSON genérico (contexto `fabric`). `sites/<sitio>/hardening/vars.yaml` (o un
+`vars.yaml` de una capa `ansible-vars`) es el baseline sin secretos y
+`HARD-001` lo compara con `topology.services`. `HYG-001` mira `git ls-files`
+contra los patrones que `isot init --scaffold` escribe en `.gitignore`
+(backups, `evidence/` salvo el índice de punteros, reportes, cachés, claves y
+kubeconfigs). `CLONE-001` marca ids, grupos, repos o prefijos heredados de
+otro sitio; el wizard «Nuevo sitio» avisa al copiar un sitio existente.
+`evidence/index.yaml` solo guarda punteros (`EVI-001`) y `procedures/*.yaml`
+enlaza pasos con componentes de `deployments/` (`PROC-001`). El ejemplo de
+aceptación es `examples/three-layer-repo/` (avisos a propósito; el validador
+sale 0).
+
 ### Edición: Guardar vs Commit (`isot/wizard.py`, `isot/worktree.py`)
 Guardar y hacer commit son acciones separadas:
 

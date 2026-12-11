@@ -85,6 +85,7 @@ Filtros añadidos: `ip_address` (`10.0.0.5/24`→`10.0.0.5`), `prefixlen`,
 | `cluster` | `None` o `name, site, kind, distro, version, template_ref, pod_cidr, service_cidr, cni, nads[], metallb{version, mode, pools[], services}, vips, nodes[], members[], namespaces[], helm_values, charts[], vms[], path, raw` |
 | `cluster.charts[]` | Un elemento por release del cluster-template: `name, chart, repo, version, namespace, order, depends_on[], values_source, values_strategy, replace_keys[], has_override, values, error`. `values` es el **efectivo** (merge/replace ya resuelto, sin secretos); usa `chart['values']`, no `chart.values` |
 | `clusters[]`, `vms[]` | Clústeres del sitio; VMs (del clúster si hay) |
+| `fabric` | `None` o el fabric del sitio: `asn, roles[], vxlan[], peers[], syslog[], ntp[]` (§12.1) |
 | `deployment` | `None` o el modelo de despliegue del clúster (o del sitio si no hay uno por clúster): `id, path, site, cluster, status, description, phases[], phase_order[], components[], ordered[], inputs[], precedence[], cycles[]` (§10) |
 | `deployments[]` | Todos los modelos de despliegue del sitio |
 | `params`, `instance`, `template` | Params efectivos; `{id, …}` de la instancia y del template |
@@ -423,3 +424,93 @@ junto a las capas que `layers.yaml` no declara (`otros/`, `misc/`…).
   de despliegue incoherente (§10.1).
 - `K8S-KEEP-001` aviso: recurso `keep` apagado que queda huérfano (§10.2).
 - `LIFE-001` aviso: higiene del ciclo de vida (§10.3).
+- `FAB-001` error, `FAB-002` error, `FAB-003` aviso: fabric opcional (§12.1).
+- `HARD-001` aviso: syslog/NTP de hardening contra `topology.services` (§12.2).
+- `HYG-001` error: artefactos o material criptográfico versionados (§12.3).
+- `CLONE-001` aviso: identificadores heredados de otro sitio (§12.4).
+- `EVI-001` aviso, `PROC-001` error: punteros de evidencia y procedimientos (§12.5).
+
+## 12. Fabric, hardening, higiene, clonado, evidencias y procedimientos
+
+También **opcional**. Un repo que no declare estos archivos no cambia.
+
+### 12.1 `sites/<sitio>/fabric/`
+
+ASN por rol, mapeo VLAN→VNI, peers BGP y syslog/NTP del fabric
+(schema: `schemas/fabric.schema.json`). Puede partirse en varios YAML dentro
+de la carpeta.
+
+```yaml
+version: 1
+roles:
+  spine: {asn: 65001}          # privado por defecto; private: false si es público
+  leaf: 65002
+  border: 65003
+vxlan:
+  - {vlan: 100, vni: 10100, name: mgmt}
+peers:
+  - {name: upstream-a, remote_asn: 64512, peer_ip: 192.0.2.1}
+syslog: [10.0.8.10]
+ntp: [10.0.8.11]
+```
+
+`FAB-001` (error) si un VNI se repite o el YAML no se lee. `FAB-002` (error)
+si la VLAN no está en la topología. `FAB-003` (aviso) si un ASN de rol —o un
+peer con `private: true`— cae fuera de 64512-65534 o 4200000000-4294967294.
+
+El template `fabric-switch` escribe un JSON genérico de aprovisionamiento
+(sin NOS de fabricante) desde la variable de contexto `fabric` (`null` si el
+sitio no declara la carpeta).
+
+### 12.2 Hardening
+
+`sites/<sitio>/hardening/vars.yaml` (o `vars.yml`), o un `vars.yaml` /
+`vars.yml` de una fuente `ansible-vars` en `layers.yaml`. Usuarios, políticas,
+`mode: audit | remediate`, `skip_tags` y endpoints. **Sin secretos.**
+
+`HARD-001` compara syslog y NTP con `topology.services`. Si la topología no
+declara ese servicio, no hay hallazgo.
+
+### 12.3 Higiene
+
+`isot init --scaffold` ignora backups (`*.bak`, `*.orig`, `backups/`),
+evidencias y reportes (`evidence/*` salvo `evidence/index.yaml`, `reports/`,
+`*.html`), cachés y material criptográfico (`*.key`, `*.crt`, `*.csr`,
+`*.p12`, `*.pem`, `kubeconfig*`). `HYG-001` (error) lista los que igual
+quedaron versionados (`git ls-files`). Sin git no hay nada que marcar.
+
+### 12.4 Clonado de sitios
+
+`CLONE-001` (aviso) recorre el YAML del sitio y el de las capas que lo
+declaran, y marca ids, grupos, repos o prefijos de hostname de otro sitio.
+El origen puede declararse en `sites/<sitio>/clone.yaml` (`cloned_from`) o en
+`topology.site.cloned_from`. `connected_to` y `dci_peer` no se marcan.
+
+El wizard «Nuevo sitio», cuando copia otro sitio del repo, avisa para
+revisarlos antes de guardar.
+
+### 12.5 Evidencias y procedimientos
+
+`evidence/index.yaml` solo guarda punteros: commit del repo de datos, fecha,
+herramienta, URL o ruta **externa** del reporte y resultado (`pass`, `fail`,
+`unknown`). `EVI-001` avisa si `report` apunta dentro del repo.
+
+```yaml
+version: 1
+runs:
+  - id: lab1-audit-2026-12-01
+    commit: 0123456789abcdef
+    date: "2026-12-01"
+    tool: audit-runner
+    report: https://reports.example.invalid/lab1/2026-12-01
+    result: pass
+    site: lab1
+```
+
+`procedures/*.yaml` declara pasos, fase, prechecks, postchecks y los
+componentes de `deployments/` que toca. `PROC-001` (error) si el sitio, el
+clúster, la fase o el componente no existen.
+
+El ejemplo que junta las tres capas y deja a propósito los hallazgos
+`XREF-001`, deriva `manual`, `K8S-VAL-001`, `DRIFT-OBS-001` y `CLONE-001`
+está en `examples/three-layer-repo/` (el validador sale 0: son avisos).

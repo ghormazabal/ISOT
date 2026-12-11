@@ -1,0 +1,13 @@
+[
+  {
+    "name": "lab1-apps",
+    "site": "lab1",
+    "kind": "kubernetes",
+    "template_ref": "lab1-apps",
+    "distro": "rke2",
+    "version": "v1.35.2",
+    "path": "sites/lab1/clusters/lab1-apps.yaml",
+    "node_count": 5,
+    "override_count": 1
+  }
+]

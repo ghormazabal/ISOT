@@ -1,0 +1,7 @@
+# Ejemplo ficticio de tres capas (laboratorio). Sin datos reales.
+sites:
+  - id: lab1
+    name: LAB1
+    path: sites/lab1
+    description: Laboratorio ficticio que muestra infraestructura, operación y hardening.
+address_spaces: []

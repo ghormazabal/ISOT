@@ -91,6 +91,9 @@ remediation:
 | K8S-CNI-001, K8S-VAL-001, K8S-KEEP-001, DRIFT-OBS-001 | `open_entity` con `target: values` (el arreglo vive en los values del clúster). |
 | DEP-001 … DEP-004, LIFE-001 | `open_entity` del clúster (o del sitio si el hallazgo no tiene clúster). El modelo y el `status` se editan en el YAML. |
 | XREF-001 | `open_entity` del sitio (o del clúster si la capa declara uno). La capa se corrige fuera de ISoT. |
+| FAB-001 … FAB-003, HARD-001, CLONE-001, EVI-001 | `open_entity` del sitio. El YAML (`fabric/`, `hardening/vars.yaml`, el grupo heredado, `evidence/index.yaml`) se edita en el repo de datos. |
+| HYG-001 | sin entidad de sitio: hay que sacar el archivo del índice de git. |
+| PROC-001 | `open_entity` del clúster (o del sitio). El procedimiento se edita en `procedures/`. |
 | K8S-VER-003, INV-HELM-001 (templates) | `open_entity` del template. |
 | INV-* de device / sitio | `open_entity` del device o del sitio. |
 
@@ -134,6 +137,14 @@ conserva al salir de Editar y al recargar.
 | DEP-003 | warning | Componente `helm`/`gitops` sin `version` fijada o con una que no fija nada (`latest`, `main`, `stable`…). | override o fija `version` |
 | DEP-004 | warning | Entrada externa que no existe (`inputs` sin declarar, archivo ausente, `ci-var` sin `name`) o precedencia ambigua (`precedence` repetida o sin declarar). | declara la entrada con su `path`/`name` y un `precedence` distinto |
 | LIFE-001 | warning | Higiene del ciclo de vida: `status: draft` con más de 90 días (fecha del último commit del archivo), `status: template` o `*-TEMPLATE.*` que nadie usa, `status: deprecated` todavía referenciado, o carpeta junto a las capas que `layers.yaml` no declara. | pasa el borrador a `active`, borra lo que no se usa, saca las referencias a lo deprecated o declara la carpeta |
+| FAB-001 | error | El fabric (`sites/<sitio>/fabric/`) declara un VNI duplicado o un YAML ilegible. | un VNI por mapeo, o corrige el archivo |
+| FAB-002 | error | Un mapeo VXLAN/VNI cita una VLAN que no está en la topología del sitio. | agrega la VLAN o corrige el mapeo |
+| FAB-003 | warning | Un ASN de rol (privado por defecto) o un peer con `private: true` está fuera del rango privado RFC 6996 (64512-65534 o 4200000000-4294967294). | usa un ASN privado, o `private: false` si es público a propósito |
+| HARD-001 | warning / error | `sites/<sitio>/hardening/vars.yaml` (o un `vars.yaml` de una capa `ansible-vars`) tiene syslog o NTP distintos de `topology.services`. Error si el archivo es ilegible o `mode` no es `audit` \| `remediate`. Sin canónico en la topología no se inventa nada. | alinea los endpoints; no pongas secretos en esas vars |
+| HYG-001 | error | `git ls-files` del repo de datos incluye backups (`*.bak`, `*.orig`, `backups/`), evidencias o reportes (`evidence/` salvo `index.yaml`, `reports/`, `*.html`), cachés o material criptográfico (`*.key`, `*.crt`, `*.csr`, `*.p12`, `*.pem`, `kubeconfig*`). | quítalo de git; `isot init --scaffold` ya trae el `.gitignore` |
+| CLONE-001 | warning | Un sitio conserva un id, grupo, repo o prefijo de hostname de otro sitio o de `cloned_from` (`sites/<sitio>/clone.yaml` o `topology.site.cloned_from`). `connected_to` y `dci_peer` no cuentan. | renombra lo heredado antes de dejar el clon |
+| EVI-001 | warning / error | `evidence/index.yaml` es ilegible (error) o un `report` apunta a un archivo de este repo (warning): la evidencia no se versiona. | URL o ruta externa; en git solo el puntero |
+| PROC-001 | error | `procedures/*.yaml` cita un sitio, clúster, fase o componente de `deployments/` que no existe, o el archivo es ilegible. | alinea el procedimiento con el modelo de despliegue |
 | INV-IP-001 | error | IPs duplicadas (sitio o address_space). | no silenciar salvo anycast documentado |
 | INV-HOST-001 | error | Hostname duplicado en un sitio. | — |
 | INV-PORT-001 | error | Puerto duplicado en un peer. | — |
@@ -156,4 +167,6 @@ Las reglas `ING-*` y el formato de `_ingest/` se describen en
 `XREF-001`, `DRIFT-OBS-001`, `layers.yaml` y las estrategias `merge`/`replace`
 de values están en [docs/llm/RENDERS.md](llm/RENDERS.md) §9; el modelo de
 despliegue (`deployments/`, `DEP-*`), `K8S-KEEP-001` y el ciclo de vida
-(`status`, `LIFE-001`) en §10.
+(`status`, `LIFE-001`) en §10. El fabric (`FAB-*`), el hardening
+(`HARD-001`), la higiene (`HYG-001`), el clonado (`CLONE-001`), las evidencias
+(`EVI-001`) y los procedimientos (`PROC-001`) están en §12.

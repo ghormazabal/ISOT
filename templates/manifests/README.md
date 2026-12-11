@@ -20,6 +20,7 @@ queda en `manifest-templates/<id>/` del repositorio de datos (en una rama
 | `storage-class` | cluster | `StorageClass` por clase declarada en `params.classes` |
 | `node-config` | cluster | CR de ajuste de nodos por lote/canario (`params.batches`) |
 | `apply-checklist` | site/cluster | checklist Markdown del orden de aplicación de `deployments/` |
+| `fabric-switch` | site | JSON genérico de aprovisionamiento del fabric (`sites/<sitio>/fabric/`; `null` si no hay) |
 
 `gitops-bundle`, `apply-checklist` y los grupos extra de `ansible-inventory` leen el
 **modelo de despliegue** (`deployments/<sitio|clúster>.yaml`): sin esa carpeta,

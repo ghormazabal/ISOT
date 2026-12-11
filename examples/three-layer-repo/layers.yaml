@@ -1,0 +1,34 @@
+# Tres capas del mismo repo de datos. ISoT solo las lee.
+version: 1
+layers:
+  - id: infraestructura
+    description: Modelos de fabric y mirrors del runtime
+    path: layers/infraestructura
+    site: lab1
+    cluster: lab1-apps
+    sources:
+      - {id: models, dialect: model, path: models}
+      - {id: registries, dialect: model, path: registries.yaml}
+  - id: operacion
+    description: Manifiestos y overlay del clúster
+    path: layers/operacion
+    site: lab1
+    cluster: lab1-apps
+    sources:
+      - {id: manifests, dialect: k8s, path: manifests}
+      - {id: overlay, dialect: helm-values, path: values-lab1-apps.yaml}
+      - {id: playbooks, dialect: model, path: playbooks}
+  - id: hardening
+    description: Baseline, inventarios y archivo de versión
+    path: layers/hardening
+    site: lab1
+    sources:
+      - {id: vars, dialect: ansible-vars, path: hardening/lab1/vars.yml}
+      - {id: inventories, dialect: ansible-vars, path: inventories}
+observed:
+  - id: lab1-apps-live
+    path: observed/lab1/lab1-apps/apps.yaml
+    site: lab1
+    cluster: lab1-apps
+    release: apps
+    description: Captura de values vivos, distinta del overlay a propósito

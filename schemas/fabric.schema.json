@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "isot:schemas/fabric",
+  "title": "Fabric opcional: sites/<sitio>/fabric/*.yaml",
+  "description": "ASN por rol, mapeo VLAN→VNI, peers BGP externos y syslog/NTP del fabric. Sin la carpeta, el sitio no tiene fabric. FAB-001…FAB-003.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "roles": {
+      "type": "object",
+      "description": "ASN por rol. private vale true si se omite.",
+      "properties": {
+        "spine": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967294,
+              "description": "ASN (1..4294967294)."
+            },
+            {
+              "type": "object",
+              "required": [
+                "asn"
+              ],
+              "properties": {
+                "asn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4294967294,
+                  "description": "ASN (1..4294967294)."
+                },
+                "private": {
+                  "type": "boolean",
+                  "description": "true (por defecto en un rol): FAB-003 si el ASN no es privado (RFC 6996)."
+                }
+              }
+            }
+          ]
+        },
+        "leaf": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967294,
+              "description": "ASN (1..4294967294)."
+            },
+            {
+              "type": "object",
+              "required": [
+                "asn"
+              ],
+              "properties": {
+                "asn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4294967294,
+                  "description": "ASN (1..4294967294)."
+                },
+                "private": {
+                  "type": "boolean",
+                  "description": "true (por defecto en un rol): FAB-003 si el ASN no es privado (RFC 6996)."
+                }
+              }
+            }
+          ]
+        },
+        "border": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967294,
+              "description": "ASN (1..4294967294)."
+            },
+            {
+              "type": "object",
+              "required": [
+                "asn"
+              ],
+              "properties": {
+                "asn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4294967294,
+                  "description": "ASN (1..4294967294)."
+                },
+                "private": {
+                  "type": "boolean",
+                  "description": "true (por defecto en un rol): FAB-003 si el ASN no es privado (RFC 6996)."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "vxlan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "vlan",
+          "vni"
+        ],
+        "properties": {
+          "vlan": {
+            "$ref": "#/$defs/vlan"
+          },
+          "vni": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "VNI. FAB-001 si se repite."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "peers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "remote_asn",
+          "peer_ip"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "remote_asn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967294
+          },
+          "peer_ip": {
+            "$ref": "#/$defs/ip"
+          },
+          "local_ip": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ip"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "const": ""
+              }
+            ]
+          },
+          "private": {
+            "type": "boolean",
+            "description": "Solo si es true se exige que remote_asn sea privado (FAB-003)."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "syslog": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "ntp": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "ip": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f:.]+(/[0-9]{1,3})?$",
+      "description": "IPv4/IPv6, con o sin prefijo (10.0.0.5 o 10.0.0.5/24)."
+    },
+    "cidr": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f:.]+/[0-9]{1,3}$",
+      "description": "Red en notación CIDR (10.0.0.0/24)."
+    },
+    "vlan": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4094,
+      "description": "VLAN 802.1Q (1-4094)."
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)?$",
+      "description": "`nombre` (mismo sitio) o `sitio/nombre`."
+    },
+    "rule_overrides": {
+      "type": "array",
+      "description": "Cambia la severidad de una regla en este alcance. Sin reason no aplica (RULE-OVR-001).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id de regla, p.ej. K8S-CP-001 (ver docs/rules.md)."
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info",
+              "off"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Por qué se acepta la desviación (obligatorio)."
+          }
+        }
+      }
+    }
+  }
+}

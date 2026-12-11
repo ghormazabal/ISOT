@@ -1,0 +1,39 @@
+site:
+  id: lab1
+  description: Laboratorio ficticio de tres capas. Copiado de la plantilla edge1; ver clone.yaml.
+  infra_range: 10.0.8.0/24
+  dns_servers:
+    - 10.0.8.13
+  ntp_servers:
+    - 10.0.8.11
+  cloned_from: edge1
+services:
+  syslog:
+    - 10.0.8.10
+  ntp:
+    - 10.0.8.11
+  dns:
+    - 10.0.8.13
+subnets:
+  - name: MGMT
+    cidr: 10.0.8.0/24
+    vlan: 100
+    gateway: 10.0.8.1
+    description: Gestión de hosts del laboratorio
+  - name: APP
+    cidr: 10.0.9.0/24
+    vlan: 200
+    gateway: 10.0.9.1
+    description: Red de aplicación
+  - name: PEER
+    cidr: 192.0.2.0/24
+    vlan: 400
+    gateway: 192.0.2.1
+    description: Peering externo de documentación (TEST-NET-1)
+vlans:
+  - {id: 100, name: MGMT, subnet: MGMT}
+  - {id: 200, name: APP, subnet: APP}
+  - {id: 400, name: PEER, subnet: PEER}
+clusters:
+  - {name: lab1-apps, kind: kubernetes, path: sites/lab1/clusters/lab1-apps.yaml}
+gaps: []

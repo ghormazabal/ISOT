@@ -1,0 +1,31 @@
+version: 1
+id: lab1-apps
+site: lab1
+cluster: lab1-apps
+description: Despliegue ficticio del clúster de aplicaciones de lab1.
+inputs:
+  - id: version
+    kind: file-txt
+    path: layers/hardening/hardening_version.txt
+    precedence: 10
+    description: El wrapper lee este archivo de versión y pisa lo que diga el repo.
+phases:
+  - {id: bootstrap}
+  - {id: day-1, depends_on: [bootstrap]}
+components:
+  - id: baseline
+    tool: ansible
+    phase: bootstrap
+    owner: ansible
+    hosts: [lab1-node-01]
+    groups: [lab1_bm]
+    inputs: [version]
+    description: Baseline de hardening, sin tocar la red.
+  - id: apps
+    tool: helm
+    phase: day-1
+    owner: helm
+    release: apps
+    version: "1.4.2"
+    depends_on: [baseline]
+    description: Release del overlay. customValues reemplaza el bloque entero.

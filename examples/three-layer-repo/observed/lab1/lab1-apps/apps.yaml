@@ -1,0 +1,3 @@
+# Captura de values vivos. replicas difiere del overlay declarado (DRIFT-OBS-001).
+customValues:
+  replicas: 3
