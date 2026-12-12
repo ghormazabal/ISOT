@@ -12,6 +12,9 @@ templates de render nuevos.
   `python -m isot.validator --repo examples/three-layer-repo` sale **0**.
   Los avisos (`XREF-001`, `K8S-VAL-001`, `DRIFT-OBS-001`, `CLONE-001`) y la
   deriva `manual` están ahí para verse, no para copiarlos a un repo limpio.
+- Ejemplo que cubre los bloques de esta guía en dos sitios ficticios
+  (`core1` y `edge2`), con un solo desfase observado a propósito:
+  [`examples/showcase-repo/`](../../examples/showcase-repo/).
 - Escribir templates de render (Jinja): [RENDERS.md](RENDERS.md).
 - Catálogo de reglas: [docs/rules.md](../rules.md).
 - Schemas (JSON Schema 2020-12, generados desde el código): [`schemas/`](../../schemas/).
@@ -408,6 +411,11 @@ es un id ni una carpeta.
 Exit **1** también si una captura observada difiere o si hay errores de
 lectura. Exit **2** si no resuelve el repo. `--status managed` (repetible)
 solo filtra la lista impresa; el exit mira el informe completo.
+
+Clasificar es de solo lectura. Un ejemplo que vive dentro del árbol de ISoT
+se compara igual: si el archivo coincide con el render, queda `managed`.
+Escribir esa salida sigue rechazado (el destino no puede resolver dentro de
+la instalación); se genera fuera y se copia al ejemplo.
 
 Un archivo `manual` lo escribió otro motor o una persona. No lo borres ni
 inventes una instancia de render para «adoptarlo» si la fuente no dice que

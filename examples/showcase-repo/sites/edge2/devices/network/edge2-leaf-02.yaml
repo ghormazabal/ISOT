@@ -1,0 +1,33 @@
+hostname: edge2-leaf-02
+role: server-leaf
+kind: network
+vendor: generic
+model: leaf-48x25g
+os: nos
+rack: E01
+tags:
+- network
+- leaf
+pair: edge2-leaf-01
+leaf_pair: PAIR1
+vlans:
+- 10
+- 100
+- 200
+- 400
+- 450
+- 4094
+oob:
+  type: bmc
+  ip: 10.32.0.22/24
+  switch: edge2-mgmt-01
+  port: GigabitEthernet3
+  vlan: 10
+networking:
+- interface: Ethernet1
+  connected_to:
+    device: edge2-spine-01
+    port: Ethernet2
+bgp:
+  asn: 65102
+  router_id: 10.32.0.22

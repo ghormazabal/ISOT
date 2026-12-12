@@ -1,0 +1,43 @@
+cluster_name: edge2-edge
+kind: kubernetes
+status: draft
+description: Clúster chico con control plane externo y MetalLB en L2. Borrador reciente.
+template_ref: edge-hosted
+distro: rke2
+version: v1.35.2+rke2r1
+pod_cidr: 10.46.0.0/16
+service_cidr: 10.47.0.0/16
+cni:
+  primary: vxlan
+nodes:
+- hostname: edge2-worker-01
+  roles:
+  - worker
+  internal_ip: 10.32.1.21
+- hostname: edge2-worker-02
+  roles:
+  - worker
+  internal_ip: 10.32.1.22
+namespaces:
+- edge
+- metallb-system
+nads:
+- namespace: edge
+  name: workload
+  vlan: 200
+  subnet: WORKLOAD
+metallb:
+  mode: L2
+  pools:
+  - name: edge
+    subnet: SERVICES
+    addresses:
+    - 10.32.4.10-10.32.4.20
+    l2_interfaces:
+    - bond0
+  vips:
+    api: 10.32.4.5
+values_overrides:
+- release: edge
+  values_inline:
+    replicas: 1

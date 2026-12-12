@@ -1,0 +1,64 @@
+cluster_name: core1-apps
+kind: kubernetes
+status: canary
+description: Aplicaciones con control plane externo. El release apps se reemplaza entero y gateway solo
+  reemplaza customValues.
+template_ref: apps-hosted
+distro: rke2
+version: v1.35.2+rke2r1
+pod_cidr: 10.44.0.0/16
+service_cidr: 10.45.0.0/16
+cni:
+  primary: vxlan
+nodes:
+- hostname: core1-app-01
+  roles:
+  - worker
+  internal_ip: 10.16.1.41
+- hostname: core1-app-02
+  roles:
+  - worker
+  internal_ip: 10.16.1.42
+namespaces:
+- apps
+- gitops-system
+nads:
+- namespace: apps
+  name: workload
+  vlan: 200
+  subnet: WORKLOAD
+metallb:
+  mode: L2
+  pools:
+  - name: apps
+    subnet: SERVICES
+    addresses:
+    - 10.16.4.40-10.16.4.50
+  vips:
+    api: 10.16.4.35
+values_overrides:
+- release: apps
+  values_strategy: replace
+  values_inline:
+    image:
+      tag: 1.4.2
+    customValues:
+      ingress:
+        enabled: true
+      hosts:
+      - apps.core1.example.invalid
+      replicas: 1
+    persistence:
+      enabled: true
+      annotations:
+        helm.sh/resource-policy: keep
+- release: gateway
+  replace_keys:
+  - customValues
+  values_inline:
+    customValues:
+      ingress:
+        enabled: true
+      hosts:
+      - gateway.core1.example.invalid
+      replicas: 2

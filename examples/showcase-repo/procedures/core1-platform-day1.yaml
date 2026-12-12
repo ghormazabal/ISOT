@@ -1,0 +1,20 @@
+version: 1
+id: core1-platform-day1
+site: core1
+cluster: core1-platform
+phase: day-1
+deployment: core1-platform
+steps:
+- id: registries
+  title: Publicar los mirrors de containerd
+  components:
+  - registries
+  prechecks:
+  - el endpoint dns de services responde
+- id: metallb
+  title: Instalar el speaker de MetalLB
+  components:
+  - metallb
+  postchecks:
+  - el pool services anuncia en BGP
+rollback: revierte el commit del release metallb en core1-platform

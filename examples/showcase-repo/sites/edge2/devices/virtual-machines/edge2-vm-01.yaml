@@ -1,0 +1,19 @@
+hostname: edge2-vm-01
+role: guest
+kind: virtual-machines
+vendor: generic
+model: guest-vm
+os: linux
+rack: E02
+tags:
+- vm
+hypervisor:
+  device: edge2-worker-01
+  cluster: edge2-edge
+networking:
+- interface: eth0
+  vlan: 200
+  ip: 10.32.2.81/24
+  gateway: 10.32.2.1
+  network: WORKLOAD
+  mtu: 1500

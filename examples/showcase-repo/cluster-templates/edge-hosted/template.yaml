@@ -1,0 +1,13 @@
+template_name: edge-hosted
+status: template
+distro: rke2
+kubernetes_version: v1.35.2
+cni:
+  primary: vxlan
+charts:
+- name: edge
+  repo: oci://registry.example.invalid/charts
+  chart: edge
+  version: 0.9.1
+  namespace: edge
+  values_ref: values/edge.yaml

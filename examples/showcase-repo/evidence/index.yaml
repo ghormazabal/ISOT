@@ -1,0 +1,26 @@
+version: 1
+runs:
+- id: core1-audit-2026-12-01
+  commit: 0123456789abcdef
+  date: '2026-12-01'
+  tool: audit-runner
+  report: https://reports.example.invalid/core1/2026-12-01
+  result: pass
+  site: core1
+  note: Corrida de laboratorio. El reporte no está en git.
+- id: edge2-audit-2026-11-20
+  commit: abcdef0123456789
+  date: '2026-11-20'
+  tool: audit-runner
+  report: https://reports.example.invalid/edge2/2026-11-20
+  result: fail
+  site: edge2
+  note: El edge seguía en auditoría. El reporte no está en git.
+- id: core1-ingest-2026-12-12
+  commit: local
+  date: '2026-12-12'
+  tool: ingest-review
+  report: https://reports.example.invalid/core1/ingest/2026-12-12
+  result: unknown
+  site: core1
+  note: Revisión de huecos todavía abierta.

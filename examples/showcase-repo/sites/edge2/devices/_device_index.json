@@ -1,0 +1,202 @@
+[
+  {
+    "hostname": "edge2-worker-01",
+    "site": "edge2",
+    "role": "worker",
+    "ip": "10.32.1.21/24",
+    "path": "sites/edge2/devices/baremetal/edge2-worker-01.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "edge2-edge",
+    "cluster_ref_site": "edge2",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "edge2-leaf-01",
+        "port": "PortChannel11",
+        "vlan": null,
+        "site": "edge2"
+      },
+      {
+        "interface": "bond0",
+        "device": "edge2-leaf-02",
+        "port": "PortChannel11",
+        "vlan": null,
+        "site": "edge2"
+      },
+      {
+        "interface": "oob",
+        "device": "edge2-mgmt-01",
+        "port": "GigabitEthernet5",
+        "vlan": 10,
+        "site": "edge2"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "edge2-worker-02",
+    "site": "edge2",
+    "role": "worker",
+    "ip": "10.32.1.22/24",
+    "path": "sites/edge2/devices/baremetal/edge2-worker-02.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "edge2-edge",
+    "cluster_ref_site": "edge2",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "edge2-leaf-01",
+        "port": "PortChannel12",
+        "vlan": null,
+        "site": "edge2"
+      },
+      {
+        "interface": "bond0",
+        "device": "edge2-leaf-02",
+        "port": "PortChannel12",
+        "vlan": null,
+        "site": "edge2"
+      },
+      {
+        "interface": "oob",
+        "device": "edge2-mgmt-01",
+        "port": "GigabitEthernet6",
+        "vlan": 10,
+        "site": "edge2"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "edge2-dcgw-01",
+    "site": "edge2",
+    "role": "dcgw",
+    "ip": "10.255.0.1/24",
+    "path": "sites/edge2/devices/network/edge2-dcgw-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "edge2-spine-01",
+        "port": "Ethernet3",
+        "vlan": null,
+        "site": "edge2"
+      },
+      {
+        "interface": "oob",
+        "device": "edge2-mgmt-01",
+        "port": "GigabitEthernet4",
+        "vlan": 10,
+        "site": "edge2"
+      }
+    ],
+    "leaf_pair": "border"
+  },
+  {
+    "hostname": "edge2-leaf-01",
+    "site": "edge2",
+    "role": "server-leaf",
+    "ip": null,
+    "path": "sites/edge2/devices/network/edge2-leaf-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "edge2-spine-01",
+        "port": "Ethernet1",
+        "vlan": null,
+        "site": "edge2"
+      },
+      {
+        "interface": "oob",
+        "device": "edge2-mgmt-01",
+        "port": "GigabitEthernet2",
+        "vlan": 10,
+        "site": "edge2"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "edge2-leaf-02",
+    "site": "edge2",
+    "role": "server-leaf",
+    "ip": null,
+    "path": "sites/edge2/devices/network/edge2-leaf-02.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "edge2-spine-01",
+        "port": "Ethernet2",
+        "vlan": null,
+        "site": "edge2"
+      },
+      {
+        "interface": "oob",
+        "device": "edge2-mgmt-01",
+        "port": "GigabitEthernet3",
+        "vlan": 10,
+        "site": "edge2"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "edge2-mgmt-01",
+    "site": "edge2",
+    "role": "mgmt",
+    "ip": "10.32.0.10/24",
+    "path": "sites/edge2/devices/network/edge2-mgmt-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [],
+    "leaf_pair": "mgmt"
+  },
+  {
+    "hostname": "edge2-spine-01",
+    "site": "edge2",
+    "role": "spine",
+    "ip": null,
+    "path": "sites/edge2/devices/network/edge2-spine-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "oob",
+        "device": "edge2-mgmt-01",
+        "port": "GigabitEthernet1",
+        "vlan": 10,
+        "site": "edge2"
+      }
+    ],
+    "leaf_pair": "spines"
+  },
+  {
+    "hostname": "edge2-vm-01",
+    "site": "edge2",
+    "role": "guest",
+    "ip": "10.32.2.81/24",
+    "path": "sites/edge2/devices/virtual-machines/edge2-vm-01.yaml",
+    "kind": "virtual-machines",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "hypervisor",
+        "device": "edge2-worker-01",
+        "port": null,
+        "vlan": null,
+        "site": "edge2"
+      }
+    ]
+  }
+]

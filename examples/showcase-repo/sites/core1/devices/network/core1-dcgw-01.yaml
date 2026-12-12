@@ -1,0 +1,49 @@
+hostname: core1-dcgw-01
+role: dcgw
+kind: network
+vendor: generic
+model: border-8x100g
+os: nos
+rack: R02
+tags:
+- network
+- dcgw
+leaf_pair: border
+vlans:
+- 450
+- 4094
+oob:
+  type: bmc
+  ip: 10.16.0.31/24
+  switch: core1-mgmt-01
+  port: GigabitEthernet7
+  vlan: 10
+networking:
+- interface: Ethernet1
+  connected_to:
+    device: core1-spine-01
+    port: Ethernet5
+- interface: Ethernet2
+  connected_to:
+    device: core1-spine-02
+    port: Ethernet5
+- interface: dci-anycast
+  vlan: 4094
+  ip: 10.255.0.1/24
+  mtu: 1500
+- interface: dci-link
+  vlan: 4094
+  ip: 10.255.0.2/24
+  mtu: 1500
+  connected_to:
+    device: edge2-dcgw-01
+    site: edge2
+    port: Ethernet48
+- interface: peer
+  vlan: 450
+  ip: 192.0.2.2/24
+  gateway: 192.0.2.1
+  mtu: 1500
+bgp:
+  asn: 65003
+  router_id: 10.16.0.31

@@ -1,0 +1,13 @@
+# Dos repos de datos a la vez. Copiar a isot.yaml en esta carpeta.
+# `path` es relativo a este archivo: demo-repo es el ejemplo de al lado.
+version: 1
+default_repo: showcase
+repos:
+  - id: showcase
+    name: Showcase
+    path: .
+  - id: demo
+    name: Demo
+    path: ../demo-repo
+edit:
+  enabled: false

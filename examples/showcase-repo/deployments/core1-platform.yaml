@@ -1,0 +1,114 @@
+version: 1
+id: core1-platform
+site: core1
+cluster: core1-platform
+status: active
+description: 'Despliegue de la plataforma: ansible, helm, gitops y kubectl.'
+inputs:
+- id: versions
+  kind: file-txt
+  path: deployments/inputs/chart-versions.txt
+  precedence: 10
+  description: Versiones fijadas que el wrapper lee del repo.
+- id: scope
+  kind: file-conf
+  path: deployments/inputs/scope.conf
+  precedence: 20
+  description: Alcance de la corrida.
+- id: image-tag
+  kind: ci-var
+  name: IMAGE_TAG
+  precedence: 30
+  description: Tag que publica la CI; pisa el archivo de versiones.
+phases:
+- id: bootstrap
+- id: day-1
+  depends_on:
+  - bootstrap
+- id: day-2
+  depends_on:
+  - day-1
+- id: cutover
+  depends_on:
+  - day-2
+components:
+- id: baseline
+  tool: ansible
+  phase: bootstrap
+  owner: ansible
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  hosts:
+  - core1-cp-01
+  - core1-cp-02
+  - core1-cp-03
+  - core1-worker-01
+  - core1-worker-02
+  groups:
+  - core1_bm
+- id: metallb
+  tool: helm
+  phase: day-1
+  owner: fleet
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - baseline
+  release: metallb
+  version: 0.14.9
+  namespace: metallb-system
+- id: registries
+  tool: kubectl
+  phase: day-1
+  owner: kubectl
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - baseline
+  namespace: kube-system
+- id: bundle
+  tool: gitops
+  phase: day-1
+  owner: gitops
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - baseline
+  release: platform
+  version: 1.2.0
+  namespace: platform
+  source: platform
+- id: platform-chart
+  tool: helm
+  phase: day-2
+  owner: helm
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - metallb
+  - registries
+  release: platform
+  version: 1.2.0
+  namespace: platform
+- id: handoff
+  tool: kubectl
+  phase: cutover
+  owner: kubectl
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - platform-chart
+  - bundle
+  namespace: platform

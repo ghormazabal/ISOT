@@ -1,0 +1,45 @@
+hostname: core1-store-01
+role: storage
+kind: baremetal
+vendor: generic
+model: storage-2u
+os: linux
+rack: R06
+tags:
+- storage
+cluster_ref: core1-storage
+leaf_pair: PAIR2
+oob:
+  type: bmc
+  ip: 10.16.0.71/24
+  switch: core1-mgmt-01
+  port: GigabitEthernet15
+  vlan: 10
+bonds:
+- name: bond0
+  mode: lacp
+  members:
+  - eno1
+  - eno2
+  leaf_pc:
+    core1-leaf-03: PortChannel21
+    core1-leaf-04: PortChannel21
+  allowed_vlans:
+  - 100
+  - 200
+  - 300
+  mtu: 9000
+networking:
+- interface: HOST_MGMT
+  parent: bond0
+  vlan: 100
+  ip: 10.16.1.51/24
+  gateway: 10.16.1.1
+  mtu: 1500
+  mac: aa:bb:cc:00:00:51
+- interface: STORAGE
+  parent: bond0
+  vlan: 300
+  ip: 10.16.3.21/24
+  gateway: 10.16.3.1
+  mtu: 1500

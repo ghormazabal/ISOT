@@ -1,0 +1,19 @@
+template_name: apps-hosted
+status: canary
+distro: rke2
+kubernetes_version: v1.35.2
+cni:
+  primary: vxlan
+charts:
+- name: apps
+  repo: oci://registry.example.invalid/charts
+  chart: apps
+  version: 1.4.2
+  namespace: apps
+  values_ref: values/apps.yaml
+- name: gateway
+  repo: oci://registry.example.invalid/charts
+  chart: gateway
+  version: 2.1.0
+  namespace: apps
+  values_ref: values/gateway.yaml

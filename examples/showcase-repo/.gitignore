@@ -1,0 +1,27 @@
+# Cachés
+.cache/
+*.cache
+.pytest_cache/
+*.pyc
+
+# Backups
+*.bak
+*.orig
+backups/
+
+# Evidencias y reportes. El índice de punteros sí se versiona.
+evidence/*
+!evidence/index.yaml
+!evidence/index.yml
+reports/
+*.html
+
+# Material criptográfico y kubeconfigs
+*.key
+*.crt
+*.csr
+*.p12
+*.pem
+kubeconfig*
+
+isot.yaml

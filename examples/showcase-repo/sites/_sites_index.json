@@ -1,0 +1,34 @@
+[
+  {
+    "id": "core1",
+    "name": "core1",
+    "path": "sites/core1",
+    "description": "Sitio principal ficticio: spine-leaf, plataforma, aplicaciones y almacenamiento.",
+    "device_count": 18,
+    "cluster_count": 3,
+    "address_spaces": [
+      "dci"
+    ],
+    "inter_site_links": [
+      {
+        "device": "core1-dcgw-01",
+        "peer_site": "edge2",
+        "peer_device": "edge2-dcgw-01",
+        "vlan": 4094,
+        "port": "Ethernet48"
+      }
+    ]
+  },
+  {
+    "id": "edge2",
+    "name": "edge2",
+    "path": "sites/edge2",
+    "description": "Sitio secundario ficticio, clonado de core1 y ya renombrado. Clúster más chico y MetalLB en L2.",
+    "device_count": 8,
+    "cluster_count": 1,
+    "address_spaces": [
+      "dci"
+    ],
+    "inter_site_links": []
+  }
+]

@@ -1,0 +1,6 @@
+replicas: 1
+image:
+  tag: 0.9.1
+syslog: 10.32.1.10
+ntp: 10.32.1.11
+dns: 10.32.1.13

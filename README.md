@@ -108,7 +108,8 @@ Herramienta (este repositorio: código, plantillas y ejemplos, sin datos reales)
 ├── examples/
 │   ├── demo-repo/                      # Inventario de ejemplo (base de isot demo)
 │   ├── messy-source/                   # Ejemplo de ingesta: fuentes desordenadas → repo esperado
-│   └── three-layer-repo/               # Tres capas ficticias (lab1); avisos dejados a propósito
+│   ├── three-layer-repo/               # Tres capas ficticias (lab1); avisos dejados a propósito
+│   └── showcase-repo/                  # Dos sitios ficticios que cubren el modelo (core1, edge2)
 ├── docs/                               # rules.md, renders/GUIDE.md, llm/{INGEST,RENDERS}.md, dev/, images/
 ├── isot.example.yaml                   # Plantilla de configuración (isot.yaml va en .gitignore)
 └── .github/{actions/validate,workflows/validate-data-repo.yml}  # CI para repos de datos
@@ -833,6 +834,12 @@ capas (infraestructura, operación y hardening), fabric, un overlay
 `customValues` que reemplaza y omite una clave hermana, una captura observada
 distinta y un grupo heredado de `edge1`. El validador **sale 0** (son avisos).
 Cómo abrirlo: [examples/README.md](examples/README.md).
+
+`examples/showcase-repo/` son dos sitios ficticios (`core1` y `edge2`, este
+último clonado y ya limpio) que cubren el resto del modelo: address space,
+fabric, capas, despliegue, renders, hardening, evidencias, procedimientos e
+ingesta. El validador **sale 0**. `isot drift` sale 1 por una captura
+observada distinta a propósito.
 
 MGMT001 de SITE1 es un switch de gestión genérico (`vendor: generic`,
 `model: mgmt-48x1g`, `os: nos`); el resto de switches son `leaf-32x100g`

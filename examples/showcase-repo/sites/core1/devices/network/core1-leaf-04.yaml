@@ -1,0 +1,38 @@
+hostname: core1-leaf-04
+role: server-leaf
+kind: network
+vendor: generic
+model: leaf-48x25g
+os: nos
+rack: R02
+tags:
+- network
+- leaf
+pair: core1-leaf-03
+leaf_pair: PAIR2
+vlans:
+- 10
+- 100
+- 200
+- 300
+- 400
+- 450
+- 4094
+oob:
+  type: bmc
+  ip: 10.16.0.24/24
+  switch: core1-mgmt-01
+  port: GigabitEthernet6
+  vlan: 10
+networking:
+- interface: Ethernet1
+  connected_to:
+    device: core1-spine-01
+    port: Ethernet4
+- interface: Ethernet2
+  connected_to:
+    device: core1-spine-02
+    port: Ethernet4
+bgp:
+  asn: 65002
+  router_id: 10.16.0.24

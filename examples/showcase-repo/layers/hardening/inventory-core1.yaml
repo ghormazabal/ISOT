@@ -1,0 +1,6 @@
+all:
+  hosts:
+    core1-cp-01:
+      ansible_host: 10.16.1.21
+    core1-worker-01:
+      ansible_host: 10.16.1.31

@@ -1,0 +1,77 @@
+{
+  "site": "core1",
+  "asn": {
+    "spine": 65001,
+    "leaf": 65002,
+    "border": 65003
+  },
+  "roles": [
+    {
+      "role": "spine",
+      "asn": 65001,
+      "private": true
+    },
+    {
+      "role": "leaf",
+      "asn": 65002,
+      "private": true
+    },
+    {
+      "role": "border",
+      "asn": 65003,
+      "private": true
+    }
+  ],
+  "vxlan": [
+    {
+      "vlan": 10,
+      "vni": 10010,
+      "name": "oob"
+    },
+    {
+      "vlan": 100,
+      "vni": 10100,
+      "name": "host-mgmt"
+    },
+    {
+      "vlan": 200,
+      "vni": 10200,
+      "name": "workload"
+    },
+    {
+      "vlan": 300,
+      "vni": 10300,
+      "name": "storage"
+    },
+    {
+      "vlan": 400,
+      "vni": 10400,
+      "name": "services"
+    },
+    {
+      "vlan": 450,
+      "vni": 10450,
+      "name": "peer"
+    },
+    {
+      "vlan": 4094,
+      "vni": 14094,
+      "name": "dci"
+    }
+  ],
+  "peers": [
+    {
+      "name": "upstream-doc",
+      "remote_asn": 64512,
+      "peer_ip": "192.0.2.1",
+      "local_ip": "192.0.2.2",
+      "private": false
+    }
+  ],
+  "syslog": [
+    "10.16.1.10"
+  ],
+  "ntp": [
+    "10.16.1.11"
+  ]
+}

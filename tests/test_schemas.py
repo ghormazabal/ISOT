@@ -108,8 +108,13 @@ def test_deployments_yaml_is_validated_against_its_schema(tmp_path: Path) -> Non
 
 @pytest.mark.parametrize(
     "repo",
-    [EXAMPLES / "demo-repo", EXAMPLES / "messy-source" / "expected-repo", tool_root() / "templates"],
-    ids=["demo-repo", "messy-expected", "templates"],
+    [
+        EXAMPLES / "demo-repo",
+        EXAMPLES / "messy-source" / "expected-repo",
+        EXAMPLES / "showcase-repo",
+        tool_root() / "templates",
+    ],
+    ids=["demo-repo", "messy-expected", "showcase-repo", "templates"],
 )
 def test_bundled_repos_match_schemas(repo: Path) -> None:
     assert schemas.schema_issues(repo) == []

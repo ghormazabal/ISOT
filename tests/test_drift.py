@@ -69,6 +69,22 @@ def test_classify_marks_rendered_files_as_managed(tmp_path: Path) -> None:
     assert report["counts"]["drifted"] == 0
 
 
+def test_classify_still_marks_managed_when_the_repo_is_inside_the_tool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Escribir dentro de la instalación sigue prohibido; clasificar no."""
+    root = _seed_renders(seed_mini_repo(tmp_path / "data"))
+    _apply_renders(root)
+    monkeypatch.setattr("isot.renders.tool_root", lambda: tmp_path)
+    report = classify_files(root)
+    hosts = next(row for row in report["files"] if row["path"].endswith("hosts.txt"))
+    assert hosts["status"] == "managed"
+    assert report["counts"]["drifted"] == 0
+    assert report["errors"] == []
+    from isot.renders import RenderError, RenderService
+
+    with pytest.raises(RenderError, match="instalación de ISoT"):
+        RenderService(root).apply_plan()
+
+
 def test_classify_marks_an_edited_output_as_drifted(tmp_path: Path) -> None:
     root = _seed_renders(seed_mini_repo(tmp_path))
     _apply_renders(root)

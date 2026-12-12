@@ -1,0 +1,16 @@
+hostname: core1-mgmt-01
+role: mgmt
+kind: network
+vendor: generic
+model: mgmt-48x1g
+os: nos
+rack: R02
+tags:
+- network
+- mgmt
+leaf_pair: mgmt
+networking:
+- interface: Management
+  vlan: 10
+  ip: 10.16.0.10/24
+  gateway: 10.16.0.1

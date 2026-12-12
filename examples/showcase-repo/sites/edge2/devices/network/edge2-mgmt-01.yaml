@@ -1,0 +1,16 @@
+hostname: edge2-mgmt-01
+role: mgmt
+kind: network
+vendor: generic
+model: mgmt-48x1g
+os: nos
+rack: E01
+tags:
+- network
+- mgmt
+leaf_pair: mgmt
+networking:
+- interface: Management
+  vlan: 10
+  ip: 10.32.0.10/24
+  gateway: 10.32.0.1

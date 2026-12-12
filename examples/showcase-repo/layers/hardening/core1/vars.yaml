@@ -1,0 +1,6 @@
+version: 1
+mode: remediate
+syslog:
+- 10.16.1.10
+ntp:
+- 10.16.1.11

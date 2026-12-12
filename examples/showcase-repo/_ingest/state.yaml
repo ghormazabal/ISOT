@@ -1,0 +1,14 @@
+version: 1
+isot_version: 0.10.0
+processed_at: '2026-12-12'
+sources:
+- id: lab-notes
+  repo: _ingest/sources
+  commit: null
+  files:
+  - path: cluster-templates.md
+    sha256: 11d8cda3982ed9c8ed841d32e297446d0e620a02b1089b249cfb1dc8c776238a
+  - path: fabric.md
+    sha256: b08c8ffd3fa4575b539f26c3eb7163743b071e9b749f3a78ee37c6c9638de5d7
+  - path: hosts.md
+    sha256: 74b8910f17036db3a7d46f87e1b22bc3e40c1f36530a02934e6b1ffdfbc19b52

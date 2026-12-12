@@ -1,0 +1,47 @@
+hostname: core1-worker-02
+role: worker
+k8s_roles:
+- worker
+kind: baremetal
+vendor: generic
+model: compute-2u
+os: linux
+serial: sn-core1-worker-02
+rack: R04
+tags:
+- compute
+- worker
+cluster_ref: core1-platform
+leaf_pair: PAIR1
+oob:
+  type: bmc
+  ip: 10.16.0.52/24
+  switch: core1-mgmt-01
+  port: GigabitEthernet12
+  vlan: 10
+bonds:
+- name: bond0
+  mode: lacp
+  members:
+  - eno1
+  - eno2
+  leaf_pc:
+    core1-leaf-01: PortChannel22
+    core1-leaf-02: PortChannel22
+  allowed_vlans:
+  - 100
+  - 200
+  mtu: 9000
+networking:
+- interface: HOST_MGMT
+  parent: bond0
+  vlan: 100
+  ip: 10.16.1.32/24
+  gateway: 10.16.1.1
+  mtu: 1500
+- interface: WORKLOAD
+  parent: bond0
+  vlan: 200
+  ip: 10.16.2.32/24
+  gateway: 10.16.2.1
+  mtu: 1500

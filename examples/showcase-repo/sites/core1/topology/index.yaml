@@ -1,0 +1,128 @@
+site:
+  id: core1
+  description: Sitio principal ficticio.
+  infra_range: 10.16.0.0/16
+  vlan_range: 10-4094
+  dns_servers:
+  - 10.16.1.13
+  ntp_servers:
+  - 10.16.1.11
+services:
+  syslog:
+  - 10.16.1.10
+  ntp:
+  - 10.16.1.11
+  dns:
+  - 10.16.1.13
+subnets:
+- name: OOB
+  cidr: 10.16.0.0/24
+  vlan: 10
+  gateway: 10.16.0.1
+  description: Gestión fuera de banda
+- name: HOST_MGMT
+  cidr: 10.16.1.0/24
+  vlan: 100
+  gateway: 10.16.1.1
+  description: Gestión de hosts
+- name: WORKLOAD
+  cidr: 10.16.2.0/24
+  vlan: 200
+  gateway: 10.16.2.1
+  description: Red de carga del clúster
+- name: STORAGE
+  cidr: 10.16.3.0/24
+  vlan: 300
+  gateway: 10.16.3.1
+  description: Red de almacenamiento
+- name: SERVICES
+  cidr: 10.16.4.0/24
+  vlan: 400
+  gateway: 10.16.4.1
+  description: VIPs y pools de MetalLB
+- name: PEER
+  cidr: 192.0.2.0/24
+  vlan: 450
+  gateway: 192.0.2.1
+  description: Peer externo de documentación (TEST-NET-1)
+- name: DCI
+  cidr: 10.255.0.0/24
+  vlan: 4094
+  description: Address space dci compartido. 10.255.0.1 es anycast; no hay gateway único.
+vlans:
+- id: 10
+  name: OOB
+  subnet: OOB
+- id: 100
+  name: HOST_MGMT
+  subnet: HOST_MGMT
+- id: 200
+  name: WORKLOAD
+  subnet: WORKLOAD
+- id: 300
+  name: STORAGE
+  subnet: STORAGE
+- id: 400
+  name: SERVICES
+  subnet: SERVICES
+- id: 450
+  name: PEER
+  subnet: PEER
+- id: 4094
+  name: DCI
+  subnet: DCI
+clusters:
+- name: core1-platform
+  kind: kubernetes
+  path: sites/core1/clusters/core1-platform.yaml
+- name: core1-apps
+  kind: kubernetes
+  path: sites/core1/clusters/core1-apps.yaml
+- name: core1-storage
+  kind: ceph
+  path: sites/core1/clusters/core1-storage.yaml
+undocumented_peers:
+- upstream-doc
+gaps:
+- 'GAP-001: serial de core1-store-01 desconocido.'
+- 'GAP-002: MAC de core1-worker-02 en conflicto (needs-human).'
+- 'GAP-003: nombre de la VLAN 450 resuelto (PEER).'
+connection_rules:
+  architecture: spine-leaf
+  pair_policy: fill-first
+  ports_per_leaf: 48
+  fabric:
+    spines: 2
+    leaf_pairs: 2
+    unpaired_leafs: 0
+    mgmt_switches: 1
+    dcgw: 1
+  rules:
+  - id: compute-mlag
+    roles:
+    - worker
+    - control-plane
+    - storage
+    attach: leaf-pair
+    leafs_per_node: 2
+    bond: lacp
+    bond_name: bond0
+  - id: leaf-to-spine
+    roles:
+    - server-leaf
+    attach: all-spines
+  - id: oob-bmc
+    roles:
+    - worker
+    - control-plane
+    - storage
+    - server-leaf
+    - spine
+    - dcgw
+    attach: mgmt
+    via: oob
+rule_overrides:
+- id: INV-IP-001
+  severity: 'off'
+  reason: 'Anycast documentado: 10.255.0.1 es la IP del address space dci y aparece en core1 y en edge2
+    a propósito.'

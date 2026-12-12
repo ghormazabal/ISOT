@@ -1,0 +1,21 @@
+sites:
+- id: core1
+  name: core1
+  path: sites/core1
+  description: 'Sitio principal ficticio: spine-leaf, plataforma, aplicaciones y almacenamiento.'
+- id: edge2
+  name: edge2
+  path: sites/edge2
+  description: Sitio secundario ficticio, clonado de core1 y ya renombrado. Clúster más chico y MetalLB
+    en L2.
+address_spaces:
+- id: dci
+  description: Tránsito DCI compartido. 10.255.0.1 es anycast en los dos sitios.
+  sites:
+  - core1
+  - edge2
+  match:
+    subnets:
+    - DCI
+    vlans:
+    - 4094

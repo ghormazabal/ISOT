@@ -1,0 +1,86 @@
+version: 1
+id: core1-apps
+site: core1
+cluster: core1-apps
+status: canary
+description: Despliegue canario de las aplicaciones.
+inputs:
+- id: versions
+  kind: file-txt
+  path: deployments/inputs/chart-versions.txt
+  precedence: 10
+  description: Versiones fijadas que el wrapper lee del repo.
+- id: scope
+  kind: file-conf
+  path: deployments/inputs/scope.conf
+  precedence: 20
+  description: Alcance de la corrida.
+- id: image-tag
+  kind: ci-var
+  name: IMAGE_TAG
+  precedence: 30
+  description: Tag que publica la CI; pisa el archivo de versiones.
+phases:
+- id: bootstrap
+- id: day-1
+  depends_on:
+  - bootstrap
+- id: day-2
+  depends_on:
+  - day-1
+- id: cutover
+  depends_on:
+  - day-2
+components:
+- id: baseline
+  tool: ansible
+  phase: bootstrap
+  owner: ansible
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  hosts:
+  - core1-app-01
+  - core1-app-02
+  groups:
+  - core1_apps
+- id: apps
+  tool: helm
+  phase: day-1
+  owner: helm
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - baseline
+  release: apps
+  version: 1.4.2
+  namespace: apps
+- id: gateway
+  tool: gitops
+  phase: day-2
+  owner: gitops
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - apps
+  release: gateway
+  version: 2.1.0
+  namespace: apps
+  source: apps/gateway
+  status: canary
+- id: check
+  tool: kubectl
+  phase: cutover
+  owner: kubectl
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - gateway
+  namespace: apps

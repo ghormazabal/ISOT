@@ -1,0 +1,21 @@
+template_name: platform
+status: active
+distro: rke2
+kubernetes_version: v1.35.2
+cni:
+  primary: vxlan
+charts:
+- name: platform
+  repo: oci://registry.example.invalid/charts
+  chart: platform
+  version: 1.2.0
+  namespace: platform
+  values_strategy: merge
+  values_ref: values/platform.yaml
+- name: metallb
+  repo: oci://registry.example.invalid/charts
+  chart: metallb
+  version: 0.14.9
+  namespace: metallb-system
+  values_strategy: merge
+  values_ref: values/metallb.yaml

@@ -1,0 +1,137 @@
+# Instancias de render de este repo. La salida vive en rendered/ y la escribió el motor.
+version: 1
+target_dir: rendered
+instances:
+- id: core1-platform-netplan
+  template: netplan-node
+  site: core1
+  cluster: core1-platform
+  status: active
+  description: Netplan de los nodos baremetal de plataforma
+- id: edge2-edge-netplan-iface
+  template: netplan-per-interface
+  site: edge2
+  cluster: edge2-edge
+  status: draft
+  description: Un netplan por interfaz VLAN del edge
+- id: core1-platform-nads
+  template: multus-nad
+  site: core1
+  cluster: core1-platform
+- id: edge2-edge-nads
+  template: multus-nad
+  site: edge2
+  cluster: edge2-edge
+- id: core1-platform-metallb
+  template: metallb-pools
+  site: core1
+  cluster: core1-platform
+  params:
+    bgp_aggregation_length: 24
+    bgp_communities:
+    - 64512:100
+    bgp_local_pref: 100
+  description: MetalLB en BGP
+- id: edge2-edge-metallb
+  template: metallb-pools
+  site: edge2
+  cluster: edge2-edge
+  description: MetalLB en L2
+- id: core1-platform-namespaces
+  template: core-namespaces
+  site: core1
+  cluster: core1-platform
+- id: core1-apps-namespaces
+  template: core-namespaces
+  site: core1
+  cluster: core1-apps
+- id: edge2-edge-namespaces
+  template: core-namespaces
+  site: edge2
+  cluster: edge2-edge
+- id: core1-platform-values
+  template: helm-values-effective
+  site: core1
+  cluster: core1-platform
+- id: core1-apps-values
+  template: helm-values-effective
+  site: core1
+  cluster: core1-apps
+- id: edge2-edge-values
+  template: helm-values-effective
+  site: edge2
+  cluster: edge2-edge
+- id: core1-platform-fleet
+  template: fleet-managedchart
+  site: core1
+  cluster: core1-platform
+- id: core1-apps-gitops
+  template: gitops-bundle
+  site: core1
+  cluster: core1-apps
+  params:
+    repo_url: https://git.example.invalid/lab/apps.git
+- id: core1-platform-gitops
+  template: gitops-bundle
+  site: core1
+  cluster: core1-platform
+  params:
+    repo_url: https://git.example.invalid/lab/platform.git
+- id: core1-ansible
+  template: ansible-inventory
+  site: core1
+- id: edge2-ansible
+  template: ansible-inventory
+  site: edge2
+- id: core1-platform-registries
+  template: containerd-registries
+  site: core1
+  cluster: core1-platform
+  params:
+    ca_files:
+      registry.example.invalid: /etc/ssl/certs/registry.example.invalid.crt
+- id: core1-platform-storage
+  template: storage-class
+  site: core1
+  cluster: core1-platform
+  params:
+    classes:
+    - name: local-generic
+      provisioner: example.invalid/local
+      default: true
+      reclaim_policy: Delete
+      volume_binding_mode: WaitForFirstConsumer
+      allow_expansion: true
+      parameters:
+        fsType: ext4
+- id: core1-apps-node-config
+  template: node-config
+  site: core1
+  cluster: core1-apps
+  params:
+    batches:
+    - name: canary
+      status: canary
+      hosts:
+      - core1-app-01
+      sysctls:
+        net.ipv4.ip_forward: '1'
+      kernel_args:
+      - quiet
+      labels:
+        node-role.example.invalid/canary: 'true'
+  status: canary
+- id: core1-platform-checklist
+  template: apply-checklist
+  site: core1
+  cluster: core1-platform
+- id: edge2-edge-checklist
+  template: apply-checklist
+  site: edge2
+  cluster: edge2-edge
+- id: core1-fabric
+  template: fabric-switch
+  site: core1
+- id: edge2-fabric
+  template: fabric-switch
+  site: edge2

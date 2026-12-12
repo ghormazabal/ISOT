@@ -1,0 +1,7 @@
+replicas: 2
+image:
+  tag: 1.2.0
+syslog: 10.16.1.10
+ntp: 10.16.1.11
+dns: 10.16.1.13
+pod_cidr: 10.42.0.0/16

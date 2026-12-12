@@ -1,0 +1,15 @@
+syslog:
+- 10.16.1.10
+ntp:
+- 10.16.1.11
+dns:
+- 10.16.1.13
+vxlan:
+- vlan: 100
+  name: host-mgmt
+- vlan: 200
+  name: workload
+peers:
+- name: upstream-doc
+  peer_ip: 192.0.2.1
+  local_ip: 192.0.2.2

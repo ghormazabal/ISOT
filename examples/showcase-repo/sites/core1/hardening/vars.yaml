@@ -1,0 +1,16 @@
+version: 1
+mode: remediate
+skip_tags:
+- packages
+users:
+- name: ops
+  groups:
+  - wheel
+policies:
+- id: baseline
+  enabled: true
+  description: Baseline genérico de laboratorio
+syslog:
+- 10.16.1.10
+ntp:
+- 10.16.1.11

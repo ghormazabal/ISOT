@@ -1,0 +1,48 @@
+hostname: edge2-worker-02
+role: worker
+k8s_roles:
+- worker
+kind: baremetal
+vendor: generic
+model: compute-2u
+os: linux
+serial: sn-edge2-worker-02
+rack: E02
+tags:
+- compute
+- worker
+cluster_ref: edge2-edge
+leaf_pair: PAIR1
+oob:
+  type: bmc
+  ip: 10.32.0.42/24
+  switch: edge2-mgmt-01
+  port: GigabitEthernet6
+  vlan: 10
+bonds:
+- name: bond0
+  mode: lacp
+  members:
+  - eno1
+  - eno2
+  leaf_pc:
+    edge2-leaf-01: PortChannel12
+    edge2-leaf-02: PortChannel12
+  allowed_vlans:
+  - 100
+  - 200
+  mtu: 9000
+networking:
+- interface: HOST_MGMT
+  parent: bond0
+  vlan: 100
+  ip: 10.32.1.22/24
+  gateway: 10.32.1.1
+  mtu: 1500
+  mac: aa:bb:cc:11:00:22
+- interface: WORKLOAD
+  parent: bond0
+  vlan: 200
+  ip: 10.32.2.22/24
+  gateway: 10.32.2.1
+  mtu: 1500

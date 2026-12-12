@@ -1,0 +1,5 @@
+platform=1.2.0
+metallb=0.14.9
+apps=1.4.2
+gateway=2.1.0
+edge=0.9.1

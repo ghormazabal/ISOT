@@ -1,0 +1,48 @@
+hostname: core1-cp-03
+role: control-plane
+k8s_roles:
+- control-plane
+kind: baremetal
+vendor: generic
+model: compute-2u
+os: linux
+serial: sn-core1-cp-03
+rack: R03
+tags:
+- compute
+- control-plane
+cluster_ref: core1-platform
+leaf_pair: PAIR2
+oob:
+  type: bmc
+  ip: 10.16.0.43/24
+  switch: core1-mgmt-01
+  port: GigabitEthernet10
+  vlan: 10
+bonds:
+- name: bond0
+  mode: lacp
+  members:
+  - eno1
+  - eno2
+  leaf_pc:
+    core1-leaf-03: PortChannel12
+    core1-leaf-04: PortChannel12
+  allowed_vlans:
+  - 100
+  - 200
+  mtu: 9000
+networking:
+- interface: HOST_MGMT
+  parent: bond0
+  vlan: 100
+  ip: 10.16.1.23/24
+  gateway: 10.16.1.1
+  mtu: 1500
+  mac: aa:bb:cc:00:00:23
+- interface: WORKLOAD
+  parent: bond0
+  vlan: 200
+  ip: 10.16.2.23/24
+  gateway: 10.16.2.1
+  mtu: 1500

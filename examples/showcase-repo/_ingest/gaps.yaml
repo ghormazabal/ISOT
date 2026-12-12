@@ -1,0 +1,57 @@
+version: 1
+gaps:
+- id: GAP-001
+  entity: device:core1/core1-store-01
+  field: serial
+  kind: unknown
+  status: open
+  detail: El serial figura como «?» en las notas.
+  sources:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Huecos
+- id: GAP-002
+  entity: device:core1/core1-worker-02
+  field: networking[HOST_MGMT].mac
+  kind: conflict
+  status: needs-human
+  detail: Dos MAC distintas para la misma interfaz de gestión. No se escribió ninguna.
+  sources:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Huecos
+  candidates:
+  - value: aa:bb:cc:00:00:32
+    source:
+      source: lab-notes
+      file: hosts.md
+      locator: sección Huecos
+  - value: aa:bb:cc:00:00:99
+    source:
+      source: lab-notes
+      file: hosts.md
+      locator: sección Huecos
+- id: GAP-003
+  entity: vlan:core1/450
+  field: vlans[450].name
+  kind: unknown
+  status: resolved
+  detail: La nota vieja no nombraba la VLAN 450.
+  resolution: 'notas de fabric, 2026-12-01: la VLAN 450 se llama PEER.'
+  sources:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Huecos
+  - source: lab-notes
+    file: fabric.md
+    locator: sección core1
+- id: GAP-004
+  entity: device:edge2/edge2-vm-01
+  field: resources.memory
+  kind: unknown
+  status: open
+  detail: La memoria de la VM figura como pendiente.
+  sources:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Huecos

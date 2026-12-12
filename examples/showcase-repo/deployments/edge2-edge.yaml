@@ -1,0 +1,82 @@
+version: 1
+id: edge2-edge
+site: edge2
+cluster: edge2-edge
+status: draft
+description: Despliegue borrador del clúster edge.
+inputs:
+- id: versions
+  kind: file-txt
+  path: deployments/inputs/chart-versions.txt
+  precedence: 10
+  description: Versiones fijadas que el wrapper lee del repo.
+- id: scope
+  kind: file-conf
+  path: deployments/inputs/scope.conf
+  precedence: 20
+  description: Alcance de la corrida.
+- id: image-tag
+  kind: ci-var
+  name: IMAGE_TAG
+  precedence: 30
+  description: Tag que publica la CI; pisa el archivo de versiones.
+phases:
+- id: bootstrap
+- id: day-1
+  depends_on:
+  - bootstrap
+- id: day-2
+  depends_on:
+  - day-1
+- id: cutover
+  depends_on:
+  - day-2
+components:
+- id: baseline
+  tool: ansible
+  phase: bootstrap
+  owner: ansible
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  hosts:
+  - edge2-worker-01
+  - edge2-worker-02
+  groups:
+  - edge2_bm
+- id: edge-chart
+  tool: helm
+  phase: day-1
+  owner: helm
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - baseline
+  release: edge
+  version: 0.9.1
+  namespace: edge
+- id: namespaces
+  tool: kubectl
+  phase: day-2
+  owner: kubectl
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - edge-chart
+  namespace: edge
+- id: accept
+  tool: kubectl
+  phase: cutover
+  owner: kubectl
+  inputs:
+  - versions
+  - scope
+  - image-tag
+  depends_on:
+  - namespaces
+  namespace: edge

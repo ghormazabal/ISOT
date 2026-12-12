@@ -27,6 +27,12 @@ jobs:
       - name: Verificar que sus índices están al día
         run: python -m isot.indexer --check --repo examples/demo-repo
 
+      - name: Validar el repo showcase
+        run: python -m isot.validator --repo examples/showcase-repo --schemas
+
+      - name: Verificar índices del repo showcase
+        run: python -m isot.indexer --check --repo examples/showcase-repo
+
       - name: Schemas al día y ejemplo de ingesta
         run: |
           python -m isot.schemas --check

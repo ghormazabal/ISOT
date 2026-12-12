@@ -1,0 +1,16 @@
+version: 1
+id: edge2-bootstrap
+site: edge2
+cluster: edge2-edge
+phase: bootstrap
+deployment: edge2-edge
+steps:
+- id: baseline
+  title: Aplicar el baseline de Ansible del edge
+  components:
+  - baseline
+  prechecks:
+  - el endpoint ntp de services responde
+  postchecks:
+  - los workers responden por la IP de HOST_MGMT
+rollback: revierte el commit del baseline de edge2-edge

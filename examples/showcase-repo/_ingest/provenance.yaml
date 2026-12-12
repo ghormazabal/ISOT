@@ -1,0 +1,450 @@
+version: 1
+entities:
+  site:core1:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Sitios
+  - source: lab-notes
+    file: fabric.md
+    locator: sección core1
+    fields:
+    - fabric
+  site:edge2:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Sitios
+  - source: lab-notes
+    file: fabric.md
+    locator: sección edge2
+    fields:
+    - fabric
+  address_space:dci:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección DCI
+  subnet:core1/OOB:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:core1/HOST_MGMT:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:core1/WORKLOAD:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:core1/STORAGE:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:core1/SERVICES:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:core1/PEER:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:core1/DCI:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  vlan:core1/10:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 10
+  vlan:core1/100:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 100
+  vlan:core1/200:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 200
+  vlan:core1/300:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 300
+  vlan:core1/400:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 400
+  vlan:core1/450:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 450
+  vlan:core1/4094:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 4094
+  subnet:edge2/OOB:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:edge2/HOST_MGMT:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:edge2/WORKLOAD:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:edge2/SERVICES:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:edge2/PEER:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  subnet:edge2/DCI:
+  - source: lab-notes
+    file: hosts.md
+    locator: sección Servicios
+    fields:
+    - cidr
+    - vlan
+    - gateway
+  vlan:edge2/10:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 10
+  vlan:edge2/100:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 100
+  vlan:edge2/200:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 200
+  vlan:edge2/400:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 400
+  vlan:edge2/450:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 450
+  vlan:edge2/4094:
+  - source: lab-notes
+    file: fabric.md
+    locator: VLAN 4094
+  device:core1/core1-spine-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-spine-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-spine-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-spine-02
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-leaf-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-leaf-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-leaf-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-leaf-02
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-leaf-03:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-leaf-03
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-leaf-04:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-leaf-04
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-mgmt-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-mgmt-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-dcgw-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-dcgw-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-cp-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-cp-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-cp-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-cp-02
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-cp-03:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-cp-03
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-worker-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-worker-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-worker-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-worker-02
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-app-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-app-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-app-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-app-02
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-store-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-store-01
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-store-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-store-02
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:core1/core1-store-03:
+  - source: lab-notes
+    file: hosts.md
+    locator: host core1-store-03
+    fields:
+    - hostname
+    - role
+    - networking
+    - oob
+  device:edge2/edge2-spine-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-spine-01
+    fields:
+    - hostname
+    - role
+    - networking
+  device:edge2/edge2-leaf-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-leaf-01
+    fields:
+    - hostname
+    - role
+    - networking
+  device:edge2/edge2-leaf-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-leaf-02
+    fields:
+    - hostname
+    - role
+    - networking
+  device:edge2/edge2-mgmt-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-mgmt-01
+    fields:
+    - hostname
+    - role
+    - networking
+  device:edge2/edge2-dcgw-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-dcgw-01
+    fields:
+    - hostname
+    - role
+    - networking
+  device:edge2/edge2-worker-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-worker-01
+    fields:
+    - hostname
+    - role
+    - networking
+  device:edge2/edge2-worker-02:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-worker-02
+    fields:
+    - hostname
+    - role
+    - networking
+  device:edge2/edge2-vm-01:
+  - source: lab-notes
+    file: hosts.md
+    locator: host edge2-vm-01
+    fields:
+    - hostname
+    - role
+    - networking
+  template:platform:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección platform
+    fields:
+    - template_name
+    - charts
+  template:apps-hosted:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección apps-hosted
+    fields:
+    - template_name
+    - charts
+  template:edge-hosted:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección edge-hosted
+    fields:
+    - template_name
+    - charts
+  template:retired-notes:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección retired-notes
+    fields:
+    - template_name
+    - charts
+  cluster:core1/core1-platform:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección core1-platform
+  cluster:core1/core1-apps:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección core1-apps
+  cluster:core1/core1-storage:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección core1-storage
+  cluster:edge2/edge2-edge:
+  - source: lab-notes
+    file: cluster-templates.md
+    locator: sección edge2-edge

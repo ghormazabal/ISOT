@@ -1,0 +1,16 @@
+version: 1
+mode: audit
+skip_tags:
+- networking
+users:
+- name: ops
+  groups:
+  - wheel
+policies:
+- id: baseline
+  enabled: true
+  description: Baseline genérico de laboratorio, solo auditoría
+syslog:
+- 10.32.1.10
+ntp:
+- 10.32.1.11

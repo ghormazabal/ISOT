@@ -1,0 +1,13 @@
+# Captura de values vivos del release apps. replicas 3 a propósito (el overlay declara 1).
+image:
+  tag: 1.4.2
+customValues:
+  ingress:
+    enabled: true
+  hosts:
+  - apps.core1.example.invalid
+  replicas: 3
+persistence:
+  enabled: true
+  annotations:
+    helm.sh/resource-policy: keep

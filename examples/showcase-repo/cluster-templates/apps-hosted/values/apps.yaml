@@ -1,0 +1,12 @@
+image:
+  tag: 1.4.2
+customValues:
+  ingress:
+    enabled: true
+  hosts:
+  - apps.core1.example.invalid
+  replicas: 2
+persistence:
+  enabled: true
+  annotations:
+    helm.sh/resource-policy: keep

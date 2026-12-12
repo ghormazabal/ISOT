@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "generator": "isot index",
+  "files": 121,
+  "groups": {
+    "_ingest": "dc9889b1bc2894a5a3c4efb58e34c59481b40db0",
+    "cluster-templates": "03a1a668ca91e7521f5db18855afa5f1a917ee1f",
+    "manifest-templates": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "rendered:rendered": "36b0a96e179382e2a9adb50e1411c0edb42e8311",
+    "renders.yaml": "be25f7ae57ec6e3e58a395f0625d8d45cab20229",
+    "sites.yaml": "dc2e1c41a7ddb4556dee7d9d741dc6eebeb73c01",
+    "sites/core1/cluster-templates": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "sites/core1/clusters": "0bb2795891cb3acf8b91abc178aed6b667855e11",
+    "sites/core1/devices": "b0a382bdf1b39f5bfa7698a1f0db941626865e44",
+    "sites/core1/renders.yaml": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "sites/edge2/cluster-templates": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "sites/edge2/clusters": "6f26607803e7b900789a808817904a55fba404d5",
+    "sites/edge2/devices": "7fadacf513016a7608faf623771d26eb5f7eae73",
+    "sites/edge2/renders.yaml": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+  }
+}

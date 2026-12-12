@@ -1,0 +1,34 @@
+version: 1
+roles:
+  spine: 65101
+  leaf: 65102
+  border: 65103
+vxlan:
+- vlan: 10
+  vni: 10010
+  name: oob
+- vlan: 100
+  vni: 10100
+  name: host-mgmt
+- vlan: 200
+  vni: 10200
+  name: workload
+- vlan: 400
+  vni: 10400
+  name: services
+- vlan: 450
+  vni: 10450
+  name: peer
+- vlan: 4094
+  vni: 14094
+  name: dci
+peers:
+- name: upstream-doc
+  remote_asn: 64513
+  peer_ip: 198.51.100.1
+  local_ip: 198.51.100.2
+  description: Peer de documentación (TEST-NET-2).
+syslog:
+- 10.32.1.10
+ntp:
+- 10.32.1.11

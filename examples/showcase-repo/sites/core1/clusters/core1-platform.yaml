@@ -1,0 +1,62 @@
+cluster_name: core1-platform
+kind: kubernetes
+status: active
+description: Plataforma con control plane local y MetalLB en BGP.
+template_ref: platform
+distro: rke2
+version: v1.35.2+rke2r1
+pod_cidr: 10.42.0.0/16
+service_cidr: 10.43.0.0/16
+cni:
+  primary: vxlan
+nodes:
+- hostname: core1-cp-01
+  roles:
+  - control-plane
+  internal_ip: 10.16.1.21
+- hostname: core1-cp-02
+  roles:
+  - control-plane
+  internal_ip: 10.16.1.22
+- hostname: core1-cp-03
+  roles:
+  - control-plane
+  internal_ip: 10.16.1.23
+- hostname: core1-worker-01
+  roles:
+  - worker
+  internal_ip: 10.16.1.31
+- hostname: core1-worker-02
+  roles:
+  - worker
+  internal_ip: 10.16.1.32
+namespaces:
+- kube-system
+- metallb-system
+- platform
+nads:
+- namespace: platform
+  name: workload
+  vlan: 200
+  subnet: WORKLOAD
+metallb:
+  mode: BGP
+  pools:
+  - name: services
+    subnet: SERVICES
+    addresses:
+    - 10.16.4.10-10.16.4.30
+    auto_assign: true
+  vips:
+    api: 10.16.4.5
+registries:
+  mirrors:
+    docker.io:
+    - https://registry.example.invalid/v2/docker
+    registry.example.invalid:
+    - https://registry.example.invalid
+values_overrides:
+- release: platform
+  values_strategy: merge
+  values_inline:
+    replicas: 2

@@ -1,0 +1,8 @@
+cluster_name: core1-storage
+kind: ceph
+status: deprecated
+description: 'Almacenamiento del sitio. Deprecated y sin deployment ni procedimiento: no está referenciado.'
+hosts:
+- core1-store-01
+- core1-store-02
+- core1-store-03

@@ -1,0 +1,35 @@
+[
+  {
+    "name": "core1-apps",
+    "site": "core1",
+    "kind": "kubernetes",
+    "template_ref": "apps-hosted",
+    "distro": "rke2",
+    "version": "v1.35.2+rke2r1",
+    "path": "sites/core1/clusters/core1-apps.yaml",
+    "node_count": 2,
+    "override_count": 2
+  },
+  {
+    "name": "core1-platform",
+    "site": "core1",
+    "kind": "kubernetes",
+    "template_ref": "platform",
+    "distro": "rke2",
+    "version": "v1.35.2+rke2r1",
+    "path": "sites/core1/clusters/core1-platform.yaml",
+    "node_count": 5,
+    "override_count": 1
+  },
+  {
+    "name": "core1-storage",
+    "site": "core1",
+    "kind": "ceph",
+    "template_ref": null,
+    "distro": null,
+    "version": null,
+    "path": "sites/core1/clusters/core1-storage.yaml",
+    "node_count": 3,
+    "override_count": 0
+  }
+]

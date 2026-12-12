@@ -1,0 +1,66 @@
+[
+  {
+    "name": "apps-hosted",
+    "site": "global",
+    "scope": "global",
+    "version": null,
+    "distro": "rke2",
+    "cni": "vxlan",
+    "path": "cluster-templates/apps-hosted/template.yaml",
+    "chart_count": 2,
+    "charts": [
+      "apps",
+      "gateway"
+    ],
+    "used_by": [
+      "core1/core1-apps"
+    ]
+  },
+  {
+    "name": "edge-hosted",
+    "site": "global",
+    "scope": "global",
+    "version": null,
+    "distro": "rke2",
+    "cni": "vxlan",
+    "path": "cluster-templates/edge-hosted/template.yaml",
+    "chart_count": 1,
+    "charts": [
+      "edge"
+    ],
+    "used_by": [
+      "edge2/edge2-edge"
+    ]
+  },
+  {
+    "name": "platform",
+    "site": "global",
+    "scope": "global",
+    "version": null,
+    "distro": "rke2",
+    "cni": "vxlan",
+    "path": "cluster-templates/platform/template.yaml",
+    "chart_count": 2,
+    "charts": [
+      "metallb",
+      "platform"
+    ],
+    "used_by": [
+      "core1/core1-platform"
+    ]
+  },
+  {
+    "name": "retired-notes",
+    "site": "global",
+    "scope": "global",
+    "version": null,
+    "distro": "rke2",
+    "cni": null,
+    "path": "cluster-templates/retired-notes/template.yaml",
+    "chart_count": 1,
+    "charts": [
+      "notes"
+    ],
+    "used_by": []
+  }
+]

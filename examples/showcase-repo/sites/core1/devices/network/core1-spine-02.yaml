@@ -1,0 +1,20 @@
+hostname: core1-spine-02
+role: spine
+kind: network
+vendor: generic
+model: spine-32x100g
+os: nos
+rack: R01
+tags:
+- network
+- spine
+leaf_pair: spines
+oob:
+  type: bmc
+  ip: 10.16.0.12/24
+  switch: core1-mgmt-01
+  port: GigabitEthernet2
+  vlan: 10
+bgp:
+  asn: 65001
+  router_id: 10.16.0.12

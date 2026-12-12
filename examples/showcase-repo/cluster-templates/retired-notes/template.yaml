@@ -1,0 +1,13 @@
+template_name: retired-notes
+status: deprecated
+distro: rke2
+kubernetes_version: v1.35.2
+description: Plantilla retirada. Ningún clúster la referencia.
+charts:
+- name: notes
+  repo: oci://registry.example.invalid/charts
+  chart: notes
+  version: 0.1.0
+  namespace: notes
+  values_inline:
+    replicas: 1

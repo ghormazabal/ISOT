@@ -53,8 +53,14 @@ def classify_files(root: Path, *, layers: LayersConfig | None = None) -> dict[st
     errors: list[str] = list(service.config.errors)
     for instance in service.instances():
         folder, error = service.folder_for(instance)
-        if error or not folder:
+        if not folder:
             errors.append(f"render {instance.id}: {error or 'carpeta destino inválida'}")
+            continue
+        # Escribir sigue prohibido si el repo vive dentro de la instalación
+        # (`apply_plan`). Clasificar es de solo lectura: un ejemplo empaquetado
+        # puede quedar `managed` si el archivo coincide con el render.
+        if error and error != service.repo_error:
+            errors.append(f"render {instance.id}: {error}")
             continue
         folders[folder] = instance.id
         result, _template = service.render(instance)

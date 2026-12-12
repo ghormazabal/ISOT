@@ -1,0 +1,571 @@
+[
+  {
+    "hostname": "core1-app-01",
+    "site": "core1",
+    "role": "worker",
+    "ip": "10.16.1.41/24",
+    "path": "sites/core1/devices/baremetal/core1-app-01.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-apps",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-01",
+        "port": "PortChannel31",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-02",
+        "port": "PortChannel31",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet13",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-app-02",
+    "site": "core1",
+    "role": "worker",
+    "ip": "10.16.1.42/24",
+    "path": "sites/core1/devices/baremetal/core1-app-02.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-apps",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-01",
+        "port": "PortChannel32",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-02",
+        "port": "PortChannel32",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet14",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-cp-01",
+    "site": "core1",
+    "role": "control-plane",
+    "ip": "10.16.1.21/24",
+    "path": "sites/core1/devices/baremetal/core1-cp-01.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-platform",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-01",
+        "port": "PortChannel11",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-02",
+        "port": "PortChannel11",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet8",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-cp-02",
+    "site": "core1",
+    "role": "control-plane",
+    "ip": "10.16.1.22/24",
+    "path": "sites/core1/devices/baremetal/core1-cp-02.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-platform",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-03",
+        "port": "PortChannel11",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-04",
+        "port": "PortChannel11",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet9",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR2"
+  },
+  {
+    "hostname": "core1-cp-03",
+    "site": "core1",
+    "role": "control-plane",
+    "ip": "10.16.1.23/24",
+    "path": "sites/core1/devices/baremetal/core1-cp-03.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-platform",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-03",
+        "port": "PortChannel12",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-04",
+        "port": "PortChannel12",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet10",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR2"
+  },
+  {
+    "hostname": "core1-store-01",
+    "site": "core1",
+    "role": "storage",
+    "ip": "10.16.1.51/24",
+    "path": "sites/core1/devices/baremetal/core1-store-01.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-storage",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-03",
+        "port": "PortChannel21",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-04",
+        "port": "PortChannel21",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet15",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR2"
+  },
+  {
+    "hostname": "core1-store-02",
+    "site": "core1",
+    "role": "storage",
+    "ip": "10.16.1.52/24",
+    "path": "sites/core1/devices/baremetal/core1-store-02.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-storage",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-03",
+        "port": "PortChannel22",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-04",
+        "port": "PortChannel22",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet16",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR2"
+  },
+  {
+    "hostname": "core1-store-03",
+    "site": "core1",
+    "role": "storage",
+    "ip": "10.16.1.53/24",
+    "path": "sites/core1/devices/baremetal/core1-store-03.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-storage",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-01",
+        "port": "PortChannel41",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-02",
+        "port": "PortChannel41",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet17",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-worker-01",
+    "site": "core1",
+    "role": "worker",
+    "ip": "10.16.1.31/24",
+    "path": "sites/core1/devices/baremetal/core1-worker-01.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-platform",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-01",
+        "port": "PortChannel21",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-02",
+        "port": "PortChannel21",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet11",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-worker-02",
+    "site": "core1",
+    "role": "worker",
+    "ip": "10.16.1.32/24",
+    "path": "sites/core1/devices/baremetal/core1-worker-02.yaml",
+    "kind": "baremetal",
+    "cluster_ref": "core1-platform",
+    "cluster_ref_site": "core1",
+    "links": [
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-01",
+        "port": "PortChannel22",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "bond0",
+        "device": "core1-leaf-02",
+        "port": "PortChannel22",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet12",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-dcgw-01",
+    "site": "core1",
+    "role": "dcgw",
+    "ip": "10.255.0.1/24",
+    "path": "sites/core1/devices/network/core1-dcgw-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "core1-spine-01",
+        "port": "Ethernet5",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "Ethernet2",
+        "device": "core1-spine-02",
+        "port": "Ethernet5",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "dci-link",
+        "device": "edge2-dcgw-01",
+        "port": "Ethernet48",
+        "vlan": 4094,
+        "site": "edge2"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet7",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "border"
+  },
+  {
+    "hostname": "core1-leaf-01",
+    "site": "core1",
+    "role": "server-leaf",
+    "ip": null,
+    "path": "sites/core1/devices/network/core1-leaf-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "core1-spine-01",
+        "port": "Ethernet1",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "Ethernet2",
+        "device": "core1-spine-02",
+        "port": "Ethernet1",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet3",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-leaf-02",
+    "site": "core1",
+    "role": "server-leaf",
+    "ip": null,
+    "path": "sites/core1/devices/network/core1-leaf-02.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "core1-spine-01",
+        "port": "Ethernet2",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "Ethernet2",
+        "device": "core1-spine-02",
+        "port": "Ethernet2",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet4",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR1"
+  },
+  {
+    "hostname": "core1-leaf-03",
+    "site": "core1",
+    "role": "server-leaf",
+    "ip": null,
+    "path": "sites/core1/devices/network/core1-leaf-03.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "core1-spine-01",
+        "port": "Ethernet3",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "Ethernet2",
+        "device": "core1-spine-02",
+        "port": "Ethernet3",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet5",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR2"
+  },
+  {
+    "hostname": "core1-leaf-04",
+    "site": "core1",
+    "role": "server-leaf",
+    "ip": null,
+    "path": "sites/core1/devices/network/core1-leaf-04.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "Ethernet1",
+        "device": "core1-spine-01",
+        "port": "Ethernet4",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "Ethernet2",
+        "device": "core1-spine-02",
+        "port": "Ethernet4",
+        "vlan": null,
+        "site": "core1"
+      },
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet6",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "PAIR2"
+  },
+  {
+    "hostname": "core1-mgmt-01",
+    "site": "core1",
+    "role": "mgmt",
+    "ip": "10.16.0.10/24",
+    "path": "sites/core1/devices/network/core1-mgmt-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [],
+    "leaf_pair": "mgmt"
+  },
+  {
+    "hostname": "core1-spine-01",
+    "site": "core1",
+    "role": "spine",
+    "ip": null,
+    "path": "sites/core1/devices/network/core1-spine-01.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet1",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "spines"
+  },
+  {
+    "hostname": "core1-spine-02",
+    "site": "core1",
+    "role": "spine",
+    "ip": null,
+    "path": "sites/core1/devices/network/core1-spine-02.yaml",
+    "kind": "network",
+    "cluster_ref": null,
+    "cluster_ref_site": null,
+    "links": [
+      {
+        "interface": "oob",
+        "device": "core1-mgmt-01",
+        "port": "GigabitEthernet2",
+        "vlan": 10,
+        "site": "core1"
+      }
+    ],
+    "leaf_pair": "spines"
+  }
+]

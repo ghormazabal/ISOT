@@ -1,0 +1,6 @@
+# Copiar a isot.yaml (no se versiona) si arrancas con el cwd en este repo.
+version: 1
+data_repo:
+  path: .
+edit:
+  enabled: false

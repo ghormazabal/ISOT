@@ -1,0 +1,13 @@
+[
+  {
+    "name": "edge2-edge",
+    "site": "edge2",
+    "kind": "kubernetes",
+    "template_ref": "edge-hosted",
+    "distro": "rke2",
+    "version": "v1.35.2+rke2r1",
+    "path": "sites/edge2/clusters/edge2-edge.yaml",
+    "node_count": 2,
+    "override_count": 1
+  }
+]

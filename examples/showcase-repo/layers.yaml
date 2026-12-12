@@ -1,0 +1,68 @@
+version: 1
+layers:
+- id: infraestructura
+  description: Modelo de fabric y mirrors del runtime
+  path: layers/infraestructura
+  status: active
+  sources:
+  - id: fabric-core1
+    dialect: model
+    path: fabric-core1.yaml
+    site: core1
+  - id: fabric-edge2
+    dialect: model
+    path: fabric-edge2.yaml
+    site: edge2
+  - id: mirrors
+    dialect: env
+    path: registries.env
+    site: core1
+- id: operacion
+  description: Manifiesto y overlay del clúster de plataforma
+  path: layers/operacion
+  status: canary
+  site: core1
+  cluster: core1-platform
+  sources:
+  - id: manifests
+    dialect: k8s
+    path: manifests
+  - id: overlay
+    dialect: helm-values
+    path: values-core1-platform.yaml
+- id: hardening
+  description: Baseline de Ansible de los dos sitios
+  path: layers/hardening
+  sources:
+  - id: vars-core1
+    dialect: ansible-vars
+    path: core1/vars.yaml
+    site: core1
+  - id: vars-edge2
+    dialect: ansible-vars
+    path: edge2/vars.yaml
+    site: edge2
+  - id: inventory-core1
+    dialect: ansible-vars
+    path: inventory-core1.yaml
+    site: core1
+- id: edge
+  description: Borrador de operación del sitio edge
+  path: layers/edge
+  status: draft
+  site: edge2
+  cluster: edge2-edge
+  sources:
+  - id: mirrors
+    dialect: env
+    path: registries.env
+  - id: overlay
+    dialect: helm-values
+    path: values-edge2-edge.yaml
+observed:
+- id: core1-apps-live
+  path: observed/core1/core1-apps/apps.yaml
+  site: core1
+  cluster: core1-apps
+  release: apps
+  description: Captura de values vivos. replicas difiere del overlay a propósito.

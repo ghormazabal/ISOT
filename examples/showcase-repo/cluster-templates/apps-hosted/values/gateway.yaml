@@ -1,0 +1,8 @@
+image:
+  tag: 2.1.0
+customValues:
+  ingress:
+    enabled: true
+  hosts:
+  - gateway.core1.example.invalid
+  replicas: 2

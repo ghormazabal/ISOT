@@ -1,0 +1,563 @@
+{
+  "manifest_templates": [],
+  "renders": {
+    "path": "renders.yaml",
+    "exists": true,
+    "instances": [
+      {
+        "id": "core1-platform-netplan",
+        "template": "netplan-node",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/netplan-node",
+        "enabled": true
+      },
+      {
+        "id": "edge2-edge-netplan-iface",
+        "template": "netplan-per-interface",
+        "site": "edge2",
+        "cluster": "edge2-edge",
+        "target_dir": null,
+        "dir": "edge2/edge2-edge/netplan-per-interface",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-nads",
+        "template": "multus-nad",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/multus-nad",
+        "enabled": true
+      },
+      {
+        "id": "edge2-edge-nads",
+        "template": "multus-nad",
+        "site": "edge2",
+        "cluster": "edge2-edge",
+        "target_dir": null,
+        "dir": "edge2/edge2-edge/multus-nad",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-metallb",
+        "template": "metallb-pools",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/metallb-pools",
+        "enabled": true
+      },
+      {
+        "id": "edge2-edge-metallb",
+        "template": "metallb-pools",
+        "site": "edge2",
+        "cluster": "edge2-edge",
+        "target_dir": null,
+        "dir": "edge2/edge2-edge/metallb-pools",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-namespaces",
+        "template": "core-namespaces",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/core-namespaces",
+        "enabled": true
+      },
+      {
+        "id": "core1-apps-namespaces",
+        "template": "core-namespaces",
+        "site": "core1",
+        "cluster": "core1-apps",
+        "target_dir": null,
+        "dir": "core1/core1-apps/core-namespaces",
+        "enabled": true
+      },
+      {
+        "id": "edge2-edge-namespaces",
+        "template": "core-namespaces",
+        "site": "edge2",
+        "cluster": "edge2-edge",
+        "target_dir": null,
+        "dir": "edge2/edge2-edge/core-namespaces",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-values",
+        "template": "helm-values-effective",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/helm-values-effective",
+        "enabled": true
+      },
+      {
+        "id": "core1-apps-values",
+        "template": "helm-values-effective",
+        "site": "core1",
+        "cluster": "core1-apps",
+        "target_dir": null,
+        "dir": "core1/core1-apps/helm-values-effective",
+        "enabled": true
+      },
+      {
+        "id": "edge2-edge-values",
+        "template": "helm-values-effective",
+        "site": "edge2",
+        "cluster": "edge2-edge",
+        "target_dir": null,
+        "dir": "edge2/edge2-edge/helm-values-effective",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-fleet",
+        "template": "fleet-managedchart",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/fleet-managedchart",
+        "enabled": true
+      },
+      {
+        "id": "core1-apps-gitops",
+        "template": "gitops-bundle",
+        "site": "core1",
+        "cluster": "core1-apps",
+        "target_dir": null,
+        "dir": "core1/core1-apps/gitops-bundle",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-gitops",
+        "template": "gitops-bundle",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/gitops-bundle",
+        "enabled": true
+      },
+      {
+        "id": "core1-ansible",
+        "template": "ansible-inventory",
+        "site": "core1",
+        "cluster": null,
+        "target_dir": null,
+        "dir": "core1/site/ansible-inventory",
+        "enabled": true
+      },
+      {
+        "id": "edge2-ansible",
+        "template": "ansible-inventory",
+        "site": "edge2",
+        "cluster": null,
+        "target_dir": null,
+        "dir": "edge2/site/ansible-inventory",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-registries",
+        "template": "containerd-registries",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/containerd-registries",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-storage",
+        "template": "storage-class",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/storage-class",
+        "enabled": true
+      },
+      {
+        "id": "core1-apps-node-config",
+        "template": "node-config",
+        "site": "core1",
+        "cluster": "core1-apps",
+        "target_dir": null,
+        "dir": "core1/core1-apps/node-config",
+        "enabled": true
+      },
+      {
+        "id": "core1-platform-checklist",
+        "template": "apply-checklist",
+        "site": "core1",
+        "cluster": "core1-platform",
+        "target_dir": null,
+        "dir": "core1/core1-platform/apply-checklist",
+        "enabled": true
+      },
+      {
+        "id": "edge2-edge-checklist",
+        "template": "apply-checklist",
+        "site": "edge2",
+        "cluster": "edge2-edge",
+        "target_dir": null,
+        "dir": "edge2/edge2-edge/apply-checklist",
+        "enabled": true
+      },
+      {
+        "id": "core1-fabric",
+        "template": "fabric-switch",
+        "site": "core1",
+        "cluster": null,
+        "target_dir": null,
+        "dir": "core1/site/fabric-switch",
+        "enabled": true
+      },
+      {
+        "id": "edge2-fabric",
+        "template": "fabric-switch",
+        "site": "edge2",
+        "cluster": null,
+        "target_dir": null,
+        "dir": "edge2/site/fabric-switch",
+        "enabled": true
+      }
+    ],
+    "target_dir": "rendered",
+    "errors": 0
+  },
+  "rendered": [
+    {
+      "dir": "rendered/core1/core1-apps/core-namespaces",
+      "template": "core-namespaces",
+      "version": "1",
+      "instance": "core1-apps-namespaces",
+      "files": [
+        "namespaces.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-apps/gitops-bundle",
+      "template": "gitops-bundle",
+      "version": "1",
+      "instance": "core1-apps-gitops",
+      "files": [
+        "applications.yaml",
+        "gateway.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-apps/helm-values-effective",
+      "template": "helm-values-effective",
+      "version": "1",
+      "instance": "core1-apps-values",
+      "files": [
+        "values-strategy.md"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-apps/helm-values-effective/values",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "apps.yaml",
+        "gateway.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-apps/node-config",
+      "template": "node-config",
+      "version": "1",
+      "instance": "core1-apps-node-config",
+      "files": [
+        "canary.yaml",
+        "node-configs.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/apply-checklist",
+      "template": "apply-checklist",
+      "version": "1",
+      "instance": "core1-platform-checklist",
+      "files": [
+        "apply-checklist.md"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/containerd-registries",
+      "template": "containerd-registries",
+      "version": "1",
+      "instance": "core1-platform-registries",
+      "files": [
+        "registries.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/core-namespaces",
+      "template": "core-namespaces",
+      "version": "1",
+      "instance": "core1-platform-namespaces",
+      "files": [
+        "namespaces.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/fleet-managedchart",
+      "template": "fleet-managedchart",
+      "version": "1",
+      "instance": "core1-platform-fleet",
+      "files": [
+        "managedcharts.yaml",
+        "metallb.yaml",
+        "platform.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/gitops-bundle",
+      "template": "gitops-bundle",
+      "version": "1",
+      "instance": "core1-platform-gitops",
+      "files": [
+        "applications.yaml",
+        "bundle.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/helm-values-effective",
+      "template": "helm-values-effective",
+      "version": "1",
+      "instance": "core1-platform-values",
+      "files": [
+        "values-strategy.md"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/helm-values-effective/values",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "metallb.yaml",
+        "platform.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/metallb-pools",
+      "template": "metallb-pools",
+      "version": "2",
+      "instance": "core1-platform-metallb",
+      "files": [
+        "metallb-pools.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/multus-nad",
+      "template": "multus-nad",
+      "version": "1",
+      "instance": "core1-platform-nads",
+      "files": [
+        "network-attachment-definitions.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/netplan-node",
+      "template": "netplan-node",
+      "version": "1",
+      "instance": "core1-platform-netplan",
+      "files": [
+        "all-nodes.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/netplan-node/nodes",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "core1-cp-01.yaml",
+        "core1-cp-02.yaml",
+        "core1-cp-03.yaml",
+        "core1-worker-01.yaml",
+        "core1-worker-02.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/core1-platform/storage-class",
+      "template": "storage-class",
+      "version": "1",
+      "instance": "core1-platform-storage",
+      "files": [
+        "local-generic.yaml",
+        "storage-classes.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/site/ansible-inventory",
+      "template": "ansible-inventory",
+      "version": "1",
+      "instance": "core1-ansible",
+      "files": [
+        "inventory.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/site/ansible-inventory/group_vars",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "all.yaml",
+        "baremetal.yaml",
+        "vms.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/core1/site/fabric-switch",
+      "template": "fabric-switch",
+      "version": "1",
+      "instance": "core1-fabric",
+      "files": [
+        "fabric-switch.json"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/apply-checklist",
+      "template": "apply-checklist",
+      "version": "1",
+      "instance": "edge2-edge-checklist",
+      "files": [
+        "apply-checklist.md"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/core-namespaces",
+      "template": "core-namespaces",
+      "version": "1",
+      "instance": "edge2-edge-namespaces",
+      "files": [
+        "namespaces.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/helm-values-effective",
+      "template": "helm-values-effective",
+      "version": "1",
+      "instance": "edge2-edge-values",
+      "files": [
+        "values-strategy.md"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/helm-values-effective/values",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "edge.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/metallb-pools",
+      "template": "metallb-pools",
+      "version": "2",
+      "instance": "edge2-edge-metallb",
+      "files": [
+        "metallb-pools.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/multus-nad",
+      "template": "multus-nad",
+      "version": "1",
+      "instance": "edge2-edge-nads",
+      "files": [
+        "network-attachment-definitions.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/netplan-per-interface",
+      "template": "netplan-per-interface",
+      "version": "1",
+      "instance": "edge2-edge-netplan-iface",
+      "files": []
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/netplan-per-interface/edge2-worker-01",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "60-bond0.100.yaml",
+        "60-bond0.200.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/edge2-edge/netplan-per-interface/edge2-worker-02",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "60-bond0.100.yaml",
+        "60-bond0.200.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/site/ansible-inventory",
+      "template": "ansible-inventory",
+      "version": "1",
+      "instance": "edge2-ansible",
+      "files": [
+        "inventory.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/site/ansible-inventory/group_vars",
+      "template": null,
+      "version": null,
+      "instance": null,
+      "files": [
+        "all.yaml",
+        "baremetal.yaml",
+        "vms.yaml"
+      ]
+    },
+    {
+      "dir": "rendered/edge2/site/fabric-switch",
+      "template": "fabric-switch",
+      "version": "1",
+      "instance": "edge2-fabric",
+      "files": [
+        "fabric-switch.json"
+      ]
+    }
+  ],
+  "ingest": [
+    {
+      "path": "_ingest/README.md",
+      "size": 638
+    },
+    {
+      "path": "_ingest/gaps.yaml",
+      "size": 1405
+    },
+    {
+      "path": "_ingest/provenance.yaml",
+      "size": 8792
+    },
+    {
+      "path": "_ingest/state.yaml",
+      "size": 433
+    },
+    {
+      "path": "_ingest/sources/cluster-templates.md",
+      "size": 671
+    },
+    {
+      "path": "_ingest/sources/fabric.md",
+      "size": 681
+    },
+    {
+      "path": "_ingest/sources/hosts.md",
+      "size": 796
+    }
+  ]
+}
