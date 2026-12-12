@@ -13,6 +13,7 @@ Elige la guía según la tarea:
 | Tarea | Guía |
 | --- | --- |
 | Construir o actualizar un **repositorio de datos** desde fuentes desordenadas (planillas, CSV, notas, configs, inventarios) | [docs/llm/INGEST.md](docs/llm/INGEST.md) |
+| Poblar o mantener capas, despliegues, fabric, hardening, evidencias y procedimientos de un repo de datos | [docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md). Ejemplo de tres capas: [examples/three-layer-repo/](examples/three-layer-repo/) |
 | Navegar o editar un repositorio de datos que ya existe (índices, referencias, wizards, reglas) | [LLM_INSTRUCTIONS.md](LLM_INSTRUCTIONS.md) §1-9 |
 | Escribir o modificar **templates de render** (Netplan, manifiestos…) e instancias en `renders.yaml` | [docs/llm/RENDERS.md](docs/llm/RENDERS.md) (personas: [docs/renders/GUIDE.md](docs/renders/GUIDE.md)) |
 | Revisar cambios entre **Local (working tree), ramas y commits** del repo de datos | [docs/compare/GUIDE.md](docs/compare/GUIDE.md) |

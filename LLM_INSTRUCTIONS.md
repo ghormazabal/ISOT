@@ -131,9 +131,18 @@ Cómo leer charts y values **sin alucinar**:
 3. Values del template: `values_ref` (archivo) o `values_inline`. Si ambos
    faltan, los values son desconocidos. No rellenes un árbol Helm “típico”.
 4. Values del clúster: solo las claves en `values_overrides` de ese release.
-   El resto se **hereda** del template. Deep-merge de mapas; listas y
-   escalares se sustituyen. No asumas que `pod_cidr` del clúster es un
-   override Helm si no está en `values_overrides`.
+   El resto se **hereda** del template. Por defecto, deep-merge de mapas;
+   listas y escalares se sustituyen. Excepción: `values_strategy: replace`
+   sustituye el árbol entero, y `replace_keys` (rutas con punto, p.ej.
+   `customValues`) sustituye solo ese bloque. La clave puede estar en el
+   chart del cluster-template o en el override del clúster; la del clúster
+   pesa más (`replace_keys` del override, si la lista no está vacía, sustituye
+   a la del chart). Las claves hermanas del default que no se repiten se
+   pierden (`K8S-VAL-001`). Si la fuente no declara la estrategia, no la
+   inventes: el default es merge. Detalle y snippets:
+   [docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md) §4.
+   No asumas que `pod_cidr` del clúster es un override Helm si no está en
+   `values_overrides`.
 5. `others_keys` del template se modelan como charts sin versión ni values.
    No los traduzcas a nombres de chart de Rancher (`logging` ≠
    `rancher-logging`) salvo que el inventario lo declare.
@@ -211,30 +220,40 @@ Overrides: `rule_overrides: [{id, severity, reason}]` en clúster, device o
 `topology/index.yaml`. Sin reason se ignora (`RULE-OVR-001`).
 
 Opcional: si el repo de datos declara capas de despliegue en `layers.yaml`
-(manifiestos, values, vars de Ansible, `.conf`, modelos propios) o guarda
+(schema [`schemas/layers.schema.json`](schemas/layers.schema.json);
+manifiestos, values, vars de Ansible, `.conf`, modelos propios) o guarda
 capturas de estado observado, `isot xref` e `isot drift` las cruzan con el
 inventario (`XREF-001`, `DRIFT-OBS-001`) sin escribir nada. La semántica
 `merge`/`replace` de los values (`values_strategy`, `replace_keys`,
 `K8S-VAL-001`) y los estados `managed`/`drifted`/`manual` están en
-[docs/llm/RENDERS.md](docs/llm/RENDERS.md) §9.
+[docs/llm/RENDERS.md](docs/llm/RENDERS.md) §9 y, para quien llena el repo, en
+[docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md) §4 y §6–§7.
 
-También opcional: `deployments/<sitio|clúster>.yaml` declara cómo se despliega
-lo que el inventario describe (componentes, herramienta, controlador dueño,
-versión fijada, entradas externas con su precedencia y fases con `depends_on`);
-de ahí salen el orden de aplicación, las reglas `DEP-001` … `DEP-004` y los
-templates `gitops-bundle`, `apply-checklist` y `ansible-inventory`. El campo
-`status` (`template`, `draft`, `active`, `canary`, `deprecated`) habilita la
-higiene de `LIFE-001`, y `K8S-KEEP-001` avisa de los recursos
-`helm.sh/resource-policy: keep` que quedan huérfanos al apagarlos. Todo en
-[docs/llm/RENDERS.md](docs/llm/RENDERS.md) §10.
+También opcional: `deployments/<sitio|clúster>.yaml`
+([`schemas/deployments.schema.json`](schemas/deployments.schema.json)) declara
+cómo se despliega lo que el inventario describe (componentes, herramienta,
+controlador dueño, versión fijada, entradas externas con su precedencia y
+fases con `depends_on`); de ahí salen el orden de aplicación, las reglas
+`DEP-001` … `DEP-004` y los templates `gitops-bundle`, `apply-checklist` y
+`ansible-inventory`. El campo `status` (`template`, `draft`, `active`,
+`canary`, `deprecated`) habilita la higiene de `LIFE-001`, y `K8S-KEEP-001`
+avisa de los recursos `helm.sh/resource-policy: keep` que quedan huérfanos al
+apagarlos. Todo en [docs/llm/RENDERS.md](docs/llm/RENDERS.md) §10 y
+[docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md) §5 y §8–§9.
 
-También opcional, y en el mismo documento §12: `sites/<sitio>/fabric/`
-(`FAB-001` … `FAB-003`), `sites/<sitio>/hardening/vars.yaml` (`HARD-001`,
+También opcional, y en el mismo documento §12 (rutas, schemas y snippets en
+[docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md) §10–§15):
+`sites/<sitio>/fabric/` ([`schemas/fabric.schema.json`](schemas/fabric.schema.json),
+`FAB-001` … `FAB-003`), `sites/<sitio>/hardening/vars.yaml`
+([`schemas/hardening.schema.json`](schemas/hardening.schema.json), `HARD-001`,
 sin secretos), la higiene de artefactos versionados (`HYG-001`; el
 `.gitignore` de `isot init --scaffold` ya los cubre), restos al clonar un
-sitio (`CLONE-001`), punteros de evidencia en `evidence/index.yaml`
-(`EVI-001`, el reporte no se versiona) y procedimientos en `procedures/`
-(`PROC-001`). El ejemplo de aceptación es `examples/three-layer-repo/`
+sitio (`CLONE-001`; `sites/<sitio>/clone.yaml` no tiene schema), punteros de
+evidencia en `evidence/index.yaml`
+([`schemas/evidence.schema.json`](schemas/evidence.schema.json), `EVI-001`, el
+reporte no se versiona) y procedimientos en `procedures/`
+([`schemas/procedures.schema.json`](schemas/procedures.schema.json),
+`PROC-001`). El ejemplo de aceptación es `examples/three-layer-repo/`
 (sitio ficticio `lab1`): el validador sale 0 con avisos dejados a propósito.
 
 La vista previa del wizard evalúa el estado propuesto. Errores **nuevos**

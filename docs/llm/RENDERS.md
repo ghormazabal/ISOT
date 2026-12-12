@@ -9,6 +9,11 @@ Guía para personas: [docs/renders/GUIDE.md](../renders/GUIDE.md). Esquemas:
 `schemas/render-context.schema.json` (contexto), `schemas/render-template.schema.json`
 (`template.yaml`) y `schemas/renders.schema.json` (`renders.yaml`).
 
+Para **poblar** los datos que estos templates leen (capas, values, deployments,
+fabric, hardening): [DATA_MODEL.md](DATA_MODEL.md). Ahí está el detalle campo
+a campo (§16) de los templates nuevos. Esta guía dice cómo escribir un
+template; aquella, qué YAML del repo de datos lo alimenta.
+
 ## 0. Límite (obligatorio)
 
 - El repo de ISoT solo contiene el motor, templates genéricos
@@ -282,7 +287,11 @@ Por defecto los values del clúster se combinan con deep-merge. Cuando el
 motor de despliegue real **reemplaza** el árbol en vez de combinarlo, se
 declara con `values_strategy` en el chart del cluster-template o en el
 `values_overrides` del clúster (el del clúster pesa más), o se limita a
-bloques concretos con `replace_keys`:
+bloques concretos con `replace_keys`. Si el override trae `replace_keys` con
+una lista no vacía, esa lista **sustituye** a la del chart (no se suma); si
+la omite o va vacía, vale la del chart. Si la fuente no dice que el motor
+reemplaza, no declares ninguna de las dos claves. Snippets y cómo no disparar
+`K8S-VAL-001`: [DATA_MODEL.md](DATA_MODEL.md) §4.
 
 ```yaml
 # cluster-templates/<t>/template.yaml
@@ -356,7 +365,7 @@ components:
     phase: day-1
     owner: managedchart        # gitops | fleet | managedchart | helm | kubectl | ansible | manual
     release: ingressNginx      # release del cluster-template
-    version: "4.11.3"          # fíjala: DEP-003 avisa si falta o dice «latest»
+    version: "4.11.3"          # fíjala: DEP-003 avisa si falta o no fija nada (latest, *, main, master, head, stable, edge, dev, devel)
     depends_on: [base]
     inputs: [versiones]
 ```
@@ -425,10 +434,10 @@ junto a las capas que `layers.yaml` no declara (`otros/`, `misc/`…).
 - `K8S-KEEP-001` aviso: recurso `keep` apagado que queda huérfano (§10.2).
 - `LIFE-001` aviso: higiene del ciclo de vida (§10.3).
 - `FAB-001` error, `FAB-002` error, `FAB-003` aviso: fabric opcional (§12.1).
-- `HARD-001` aviso: syslog/NTP de hardening contra `topology.services` (§12.2).
+- `HARD-001` aviso si syslog/NTP no coinciden con `topology.services`; error si el YAML es ilegible o `mode` no es `audit` | `remediate` (§12.2).
 - `HYG-001` error: artefactos o material criptográfico versionados (§12.3).
 - `CLONE-001` aviso: identificadores heredados de otro sitio (§12.4).
-- `EVI-001` aviso, `PROC-001` error: punteros de evidencia y procedimientos (§12.5).
+- `EVI-001` error si `evidence/index.yaml` es ilegible, aviso si `report` apunta dentro del repo; `PROC-001` error: punteros de evidencia y procedimientos (§12.5).
 
 ## 12. Fabric, hardening, higiene, clonado, evidencias y procedimientos
 
@@ -468,8 +477,9 @@ sitio no declara la carpeta).
 `vars.yml` de una fuente `ansible-vars` en `layers.yaml`. Usuarios, políticas,
 `mode: audit | remediate`, `skip_tags` y endpoints. **Sin secretos.**
 
-`HARD-001` compara syslog y NTP con `topology.services`. Si la topología no
-declara ese servicio, no hay hallazgo.
+`HARD-001` compara syslog y NTP con `topology.services` (aviso si no coinciden).
+Si la topología no declara ese servicio, no hay hallazgo. Un archivo ilegible
+o un `mode` distinto de `audit` | `remediate` es error de la misma regla.
 
 ### 12.3 Higiene
 
@@ -493,7 +503,7 @@ revisarlos antes de guardar.
 
 `evidence/index.yaml` solo guarda punteros: commit del repo de datos, fecha,
 herramienta, URL o ruta **externa** del reporte y resultado (`pass`, `fail`,
-`unknown`). `EVI-001` avisa si `report` apunta dentro del repo.
+`unknown`). `EVI-001` es error si el índice no se lee y aviso si `report` apunta dentro del repo.
 
 ```yaml
 version: 1
@@ -514,3 +524,27 @@ clúster, la fase o el componente no existen.
 El ejemplo que junta las tres capas y deja a propósito los hallazgos
 `XREF-001`, deriva `manual`, `K8S-VAL-001`, `DRIFT-OBS-001` y `CLONE-001`
 está en `examples/three-layer-repo/` (el validador sale 0: son avisos).
+
+## 13. Templates incluidos nuevos: qué datos leen
+
+El campo a campo (contexto, `params`, defaults que el `.j2` rellena y qué no
+inventar) está en [DATA_MODEL.md](DATA_MODEL.md) §16. Resumen, leído de cada
+`templates/manifests/<id>/template.yaml` y de su `.j2`:
+
+| id | `scope` | versión | Datos de entrada |
+| --- | --- | --- | --- |
+| `helm-values-effective` | cluster | 1 | `cluster.charts[]`: `name`, `chart`, `version`, `namespace`, `values` (efectivo; usa `chart['values']`), `values_strategy`, `replace_keys`, `values_source`, `has_override`, `error`. Param `skip_unpinned` (default false) |
+| `fleet-managedchart` | cluster | 1 | Los mismos charts. Params: `api_version`, `namespace`, `cluster_selector`, `inline_values` |
+| `gitops-bundle` | cluster | 1 | `deployment.components[]` con `tool: gitops` (`id`, `phase`, `owner`, `status`, `depends_on`, `namespace`, `version`, `source`) y `cluster.site` / `cluster.name`. Params: `api_version`, `kind`, `namespace`, `repo_url`, `revision`, `auto_sync`. Sin deployment, nota y no falla |
+| `ansible-inventory` | site | 1 | `devices` (baremetal / vm; `network` fuera), `site` (dns, ntp y, si existen, domain, dns_search, proxy) y grupos `tool: ansible` de `deployments[]`. Params: `ansible_user`, `ansible_python_interpreter`, `group_by_cluster`, `group_by_role` |
+| `containerd-registries` | cluster | 1 | `cluster.raw.registries.mirrors` o, si no hay, `params.mirrors`. `params.ca_files` (ruta en el nodo, no el PEM). Sin `auth` |
+| `storage-class` | cluster | 1 | Solo `params.classes` (`name`, `provisioner`, `default`, `reclaim_policy`, `volume_binding_mode`, `allow_expansion`, `parameters`). No hay campo de inventario |
+| `node-config` | cluster | 1 | `params.batches` (`name`, `status`, `hosts`, `selector`, `sysctls`, `kernel_args`, `labels`) cruzados con `cluster.nodes` y `cluster.members`. Params: `api_version`, `kind`, `namespace` |
+| `apply-checklist` | site | 1 | `deployment` si la instancia trae `cluster`; si no, `deployments[]`. Fases, `ordered[]`, `cycles`, `precedence`. Params: `show_inputs`, `show_owner` |
+| `fabric-switch` | site | 1 | Contexto `fabric` de `sites/<s>/fabric/` (`asn`, `roles`, `vxlan`, `peers`, `syslog`, `ntp`). Sin carpeta: `{"site", "fabric": null}` |
+| `metallb-pools` | cluster | 2 | `cluster.metallb.pools[]` (`name`, `addresses`, `auto_assign`/`autoAssign`, `l2_interfaces`) y `cluster.metallb.mode` (`BGP` → `BGPAdvertisement`; ausente u otro → `L2Advertisement`). Params BGP: `namespace`, `bgp_aggregation_length`, `bgp_communities`, `bgp_local_pref` |
+
+`scope: site` no exige clúster. Si la instancia igual pone `cluster`, el
+contexto se reduce a ese clúster. La columna «site/cluster» de
+`templates/manifests/README.md` quiere decir eso (igual que `netplan-node`),
+no un valor distinto de `scope`.

@@ -7,9 +7,13 @@ mantenerlo al día cuando las fuentes cambian.
 
 - Desarrollo de la herramienta y edición puntual de un repo de datos ya
   existente: [`LLM_INSTRUCTIONS.md`](../../LLM_INSTRUCTIONS.md).
+- Capas, despliegues, fabric, hardening, evidencias, procedimientos y los
+  datos que alimentan los templates de render nuevos:
+  [`DATA_MODEL.md`](DATA_MODEL.md). Ejemplo:
+  [`examples/three-layer-repo/`](../../examples/three-layer-repo/).
 - Catálogo de reglas y hallazgos: [`docs/rules.md`](../rules.md).
 - Schemas: [`schemas/`](../../schemas) (generados desde el código; ver §1.13).
-- Ejemplo completo: [`examples/messy-source/`](../../examples/messy-source).
+- Ejemplo completo de fuentes desordenadas: [`examples/messy-source/`](../../examples/messy-source).
 
 ISoT no guarda inventario: el resultado de la ingesta es un repositorio de
 datos propio (uno por inventario), con sus permisos y su CI. Si `isot.yaml`
@@ -19,7 +23,10 @@ lista varios repositorios, ingiere en uno a la vez; cada uno lleva su propio
 Los nombres de campo van tal como los lee el código (`cluster_ref`,
 `leaf_pc`, ...). Todo lo que se cita aquí sale de `isot/inventory.py`,
 `isot/validator.py`, `isot/cabling.py`, `isot/links.py`, `isot/rules/` y
-`isot/ingest.py`.
+`isot/ingest.py`. Los bloques opcionales de [`DATA_MODEL.md`](DATA_MODEL.md)
+salen además de `isot/layers.py`, `isot/helm.py`, `isot/deployments.py`,
+`isot/fabric.py`, `isot/hardening.py`, `isot/hygiene.py`, `isot/clone.py`,
+`isot/evidence.py` y `isot/procedures.py`.
 
 ---
 
@@ -42,13 +49,23 @@ Una rama (`ingest/<fecha>`) con un PR/MR en el **repositorio de datos** que:
 
 ```
 sites.yaml                                   # catálogo de sitios y address_spaces
-sites/<sitio>/topology/index.yaml            # subredes, VLANs, clústeres, huecos, reglas de cableado
+sites/<sitio>/topology/index.yaml            # subredes, VLANs, services, clústeres, huecos, reglas de cableado
 sites/<sitio>/devices/<tipo>/<HOSTNAME>.yaml # un archivo por dispositivo
 sites/<sitio>/clusters/<cluster_name>.yaml   # un archivo por clúster
 sites/<sitio>/cluster-templates/<nombre>/template.yaml   # templates solo de ese sitio (opcional)
 cluster-templates/<nombre>/template.yaml     # templates globales (opcional)
 cluster-templates/<nombre>/values/<archivo>.yaml         # values Helm citados por values_ref
 site-templates/<id>/topology/index.yaml      # plantillas de sitio para el wizard (opcional)
+sites/<sitio>/clone.yaml                     # opcional: origen si el sitio se copió (DATA_MODEL §13)
+sites/<sitio>/fabric/*.yaml                  # opcional: ASN, VXLAN/VNI, peers (DATA_MODEL §10)
+sites/<sitio>/hardening/vars.yaml            # opcional: vars.yaml o vars.yml, sin secretos (DATA_MODEL §11)
+layers.yaml                                  # opcional: capas y observed: (DATA_MODEL §6)
+layers/<capa>/...                            # opcional: fuentes que cita layers.yaml
+observed/<sitio>/<clúster>/<release>.yaml    # opcional: captura de values vivos (DATA_MODEL §6)
+deployments/<sitio|clúster>.yaml             # opcional: cómo se aplica (DATA_MODEL §8)
+evidence/index.yaml                          # opcional: solo punteros, el reporte no va a git (DATA_MODEL §14)
+procedures/*.yaml                            # opcional: pasos enlazados a deployments/ (DATA_MODEL §15)
+renders.yaml                                 # opcional: instancias de render (RENDERS.md)
 _ingest/state.yaml | provenance.yaml | gaps.yaml          # metadatos de ingesta (§3)
 **/_*_index.json                             # GENERADOS por `isot index`; no se editan
 ```
@@ -68,6 +85,8 @@ _ingest/state.yaml | provenance.yaml | gaps.yaml          # metadatos de ingesta
   `.gitignore` que deja fuera backups, evidencias, reportes, cachés,
   certificados y kubeconfigs (`HYG-001` marca los que igual se versionen).
   El índice `evidence/index.yaml` sí puede versionarse: solo lleva punteros.
+- Los archivos marcados opcionales solo se crean si una fuente los describe.
+  Qué lleva cada uno, los snippets y las reglas: [`DATA_MODEL.md`](DATA_MODEL.md).
 
 ### 1.2 Identificadores y nombres
 
@@ -114,8 +133,13 @@ site:
   description: ...
   infra_range: 10.60.0.0/16   # opcional: rango del sitio (lo usa el wizard)
   vlan_range: "100-299"       # opcional
-  dns_servers: [10.60.0.53]   # opcional
-  ntp_servers: [10.60.0.123]  # opcional
+  dns_servers: [10.60.0.53]   # opcional; respaldo de services.dns si esa clave no está
+  ntp_servers: [10.60.0.123]  # opcional; respaldo de services.ntp si esa clave no está
+  cloned_from: edge1          # opcional: sitio o plantilla de origen (CLONE-001). También vale sites/<sitio>/clone.yaml
+services:                    # opcional: endpoints canónicos (XREF-001, HARD-001). DATA_MODEL §3
+  syslog: [10.60.0.10]       # sin respaldo: si omites la clave, syslog no se compara
+  ntp: [10.60.0.123]
+  dns: [10.60.0.53]
 subnets:
   - name: HOST_MGMT        # obligatorio
     cidr: 10.60.1.0/24     # vacío solo si es desconocido (y hueco en gaps)
@@ -220,9 +244,20 @@ metallb:
   pools: [{name: p1, subnet: SERVICES, addresses: ["10.60.3.10-10.60.3.20"]}]   # dentro de la subred
   vips: {api: 10.60.3.5}
 values_overrides:          # por release del template
-  - {release: <charts[].name>, values_inline: {...}}   # o values_ref
+  - release: <charts[].name>
+    values_inline: {...}    # o values_ref
+    # values_strategy y replace_keys solo si la fuente dice que el motor reemplaza (§1.7)
 rule_overrides: [...]
 ```
+
+`status` (`template` | `draft` | `active` | `canary` | `deprecated`) es
+opcional aquí, en el cluster-template, en una capa y en un deployment. Si la
+fuente no lo dice, omite la clave: lo ausente se trata como `active` y
+`LIFE-001` no lo marca. Detalle: [`DATA_MODEL.md`](DATA_MODEL.md) §5.
+
+`metallb.mode` (`L2` o `BGP`) no está en la lista de propiedades del schema y
+se acepta (claves extra). Lo lee el template `metallb-pools`. Solo si la
+fuente lo dice; si lo omites, el render anuncia en L2.
 
 ### 1.7 Templates y values
 
@@ -234,6 +269,19 @@ rule_overrides: [...]
 existe es **INV-HELM-001**. Solo crea templates si la fuente describe el
 catálogo (Helm releases, versiones). El estado observado de un clúster no es
 el template.
+
+Por defecto los values del clúster se combinan con **deep-merge** (mapas se
+combinan; listas y escalares del override sustituyen). `values_strategy`
+(`merge` | `replace`) y `replace_keys` (rutas con punto, p.ej. `customValues`)
+van en el chart o en el `values_overrides` del clúster. El del clúster pesa
+más: su `values_strategy` pisa la del chart; su `replace_keys`, si la lista no
+está vacía, sustituye a la del chart (no se suma). Con `replace`, o dentro de
+un bloque de `replace_keys`, las claves hermanas del default que no repites se
+pierden (`K8S-VAL-001`, aviso). Si la fuente no dice que el motor reemplaza,
+omite las dos claves. Si lo dice, repite en el override las hermanas que
+quieras conservar. Precedencia, snippet y el ejemplo que deja el aviso a
+propósito: [`DATA_MODEL.md`](DATA_MODEL.md) §4. `status` del template: §5 de
+ese documento.
 
 ### 1.8 Plantillas de sitio
 
@@ -324,8 +372,12 @@ los edites a mano.
 ### 1.13 Schemas
 
 `schemas/*.schema.json` (JSON Schema 2020-12) describen cada archivo:
-`sites`, `topology`, `device`, `cluster`, `cluster-template` e
-`ingest-state` / `ingest-gaps` / `ingest-provenance`.
+`sites`, `topology`, `device`, `cluster`, `cluster-template`,
+`ingest-state` / `ingest-gaps` / `ingest-provenance` y, si el archivo existe,
+`layers`, `deployments`, `fabric`, `hardening`, `evidence` y `procedures`.
+`clone.yaml`, el contenido de `layers/<capa>/` y las capturas `observed/` no
+tienen schema: los leen las reglas. Tabla completa:
+[`DATA_MODEL.md`](DATA_MODEL.md) §2.
 
 - Se **generan desde el código** (`python -m isot.schemas --write`); un test
   comprueba que están al día y que las enumeraciones (severidades, `attach`,
@@ -582,10 +634,18 @@ ingesta sea idéntica.
 1. `sites.yaml`, luego la topología de cada sitio, luego los devices (switches
    primero: los peers deben existir antes que los `connected_to`), luego los
    clústeres.
-2. Claves en el orden de los ejemplos (§1.5, §1.6) y listas en el orden de la
+2. Si la fuente describe capas, un modelo de despliegue, fabric, hardening,
+   evidencias o procedimientos, añádelos con el formato de
+   [`DATA_MODEL.md`](DATA_MODEL.md). Si no los describe, no crees el archivo.
+   `status`, `values_strategy`, `replace_keys` y `owner` solo si la fuente los
+   dice.
+3. Claves en el orden de los ejemplos (§1.5, §1.6) y listas en el orden de la
    fuente. Así dos ingestas iguales producen el mismo texto.
-3. `_ingest/provenance.yaml`, `gaps.yaml` y `state.yaml`.
-4. `isot index --repo <repo>` — **obligatorio tras añadir o cambiar
+4. `_ingest/provenance.yaml`, `gaps.yaml` y `state.yaml`. Los huecos de un
+   bloque que no tiene entidad propia (`layers.yaml`, `deployments/`,
+   `fabric/`, …) cuelgan de `site:<id>` o `cluster:<sitio>/<nombre>` con la
+   ruta en `field` ([`DATA_MODEL.md`](DATA_MODEL.md) §17).
+5. `isot index --repo <repo>` — **obligatorio tras añadir o cambiar
    cualquier archivo** (también `_ingest/`, que entra en `_artifacts_index.json`
    y en la huella de `_index_manifest.json`). La ingesta no pasa por la UI, así
    que nadie más lo hará por ti; sin esto la regla `IDX-001` avisa, la UI
@@ -597,7 +657,14 @@ ingesta sea idéntica.
 isot validate --repo <repo> --schemas --format json > /tmp/hallazgos.json   # exit 0 = sin errores
 isot index --check --repo <repo>
 isot ingest check --repo <repo>        # solo _ingest/, rápido
+isot xref --repo <repo>                # si hay layers.yaml o deployments/; exit 1 = desfase, no un YAML roto
+isot drift --repo <repo>               # si hay capas, rendered/ o observed/; exit 1 = drifted o captura distinta
+isot deployments --repo <repo>         # si hay deployments/; el exit 1 es un error de formato, no DEP-003
 ```
+
+Cómo leer cada exit (0 / 1 / 2) está en [`DATA_MODEL.md`](DATA_MODEL.md) §18.
+No borres datos para dejar `xref` o `drift` en 0: un 1 es un desfase a
+revisar. Los avisos no cambian el exit de `validate`; los errores sí.
 
 En el JSON, `counts` resume y cada `findings[]` trae `id`, `severity`,
 `entity_id`, `path`, `message` y `recommendation`. Corrige todos los
@@ -719,8 +786,12 @@ Contexto:
 - Repositorio de datos destino: <RUTA_REPO_DATOS> (rama base: main).
 - Guía obligatoria: docs/llm/INGEST.md del repo de ISoT (léela entera antes de
   empezar; los schemas están en schemas/*.schema.json).
+- Bloques opcionales (layers.yaml, deployments/, fabric/, hardening/,
+  evidence/index.yaml, procedures/, values_strategy, status): docs/llm/DATA_MODEL.md.
+  No los crees si la fuente no los describe. Ejemplo: examples/three-layer-repo/.
 - Comandos: isot validate --repo <repo> --schemas --format json,
   isot index --repo <repo>, isot index --check --repo <repo>,
+  isot xref --repo <repo>, isot drift --repo <repo>, isot deployments --repo <repo>,
   isot ingest status --repo <repo> --source <fuente>, isot ingest hash --source <fuente>.
 
 Reglas duras:
@@ -744,8 +815,11 @@ Procedimiento:
 2. Escribe el mapa de fuentes en _ingest/README.md.
 3. Identifica sitios, clústeres, dispositivos y redes.
 4. Escribe la tabla de mapeo y las reglas de normalización.
-5. Genera o actualiza el YAML, _ingest/* e índices.
-6. Valida e itera hasta exit 0; revisa warnings e info.
+5. Genera o actualiza el YAML (inventario y, solo si la fuente los trae, los
+   bloques de DATA_MODEL.md), _ingest/* e índices. status, values_strategy,
+   replace_keys y owner solo si la fuente los dice.
+6. Valida e itera hasta exit 0; corre xref, drift y deployments si esos
+   archivos existen, y revisa warnings e info sin silenciarlos a la fuerza.
 7. Comprueba la idempotencia (segunda pasada sin diff).
 8. Crea la rama ingest/<AAAA-MM-DD>, haz commit y abre un PR/MR sin hacer
    merge.
@@ -765,10 +839,16 @@ Entrega final: URL del PR, resumen de cambios, huecos needs-human y conflictos
 - [ ] IPs con prefijo, VLANs enteras, interfaces normalizadas.
 - [ ] `oob.vlan` explícita; enlaces declarados en un extremo; peers existentes o anotados.
 - [ ] Clústeres: archivo = `cluster_name`; `nodes[]` existen con el mismo `cluster_ref`.
+- [ ] `services` (syslog, ntp, dns) y `cloned_from` solo si la fuente los da. Syslog no hereda de otro campo.
+- [ ] `values_strategy` / `replace_keys` solo si la fuente dice que el motor reemplaza; si no, omítelos (deep-merge). Con replace, repetir las claves hermanas de los defaults (`K8S-VAL-001`).
+- [ ] `status` y `owner` solo si la fuente los dice; si no, omitir la clave.
+- [ ] Capas, `deployments/`, `fabric/`, `hardening/`, `evidence/index.yaml` y `procedures/` solo si la fuente los describe ([`DATA_MODEL.md`](DATA_MODEL.md)). Huecos de esos archivos colgados de `site:` o `cluster:` con la ruta en `field`.
+- [ ] Nada de backups, reportes, certificados ni kubeconfigs en git (`HYG-001`). `evidence/index.yaml` solo punteros.
 - [ ] Nada inventado; desconocidos y conflictos en `gaps.yaml` (conflictos con ≥2 candidatos y `needs-human`).
 - [ ] Procedencia para cada entidad creada o modificada.
 - [ ] Sin secretos (ING-SEC-001 limpio).
 - [ ] `isot validate --repo <repo> --schemas` exit 0; `isot index --check` OK.
+- [ ] Si hay capas o `deployments/`: `isot xref`. Si hay capas, `rendered/` u `observed/`: `isot drift`. Si hay `deployments/`: `isot deployments`. Exit 1 de xref/drift revisado, no tapado.
 - [ ] Warnings e info revisados; overrides solo con `reason` real.
 - [ ] Segunda pasada sin cambios = sin diff.
 - [ ] Comparar `main` ↔ `ingest/<fecha>` muestra solo lo esperado.
@@ -782,8 +862,11 @@ Entrega final: URL del PR, resumen de cambios, huecos needs-human y conflictos
 | --- | --- |
 | `isot init --scaffold DIR` | repo de datos vacío con estructura y CI |
 | `isot index --repo R` / `--check` | regenerar o comprobar índices |
-| `isot validate --repo R [--schemas] [--format json] [--strict]` | validador; exit 0 OK, 1 errores (o warnings con `--strict`), 2 configuración |
+| `isot validate --repo R [--schemas] [--format json] [--strict]` | validador; exit 0 sin errores, 1 errores (o warnings con `--strict`), 2 configuración |
 | `isot schemas --repo R` | solo schemas |
+| `isot xref --repo R [--against B] [--format json]` | capas vs inventario, o dos repos entre sí (solo lectura). Exit 1 = desfase. [`DATA_MODEL.md`](DATA_MODEL.md) §7 |
+| `isot drift --repo R [--format json]` | `managed` / `drifted` / `manual` / `missing` y capturas observadas. Exit 1 = `drifted` o captura distinta (`manual` no cambia el exit) |
+| `isot deployments --repo R [--format json]` | orden de `deployments/`. Exit 1 = error de formato; `DEP-00*` salen en `validate` |
 | `isot ingest check --repo R` | solo el formato de `_ingest/` |
 | `isot ingest status --repo R --source S [--source-id ID] [--format json]` | qué cambió en la fuente; exit 1 si hay cambios |
 | `isot ingest hash --source S` | bloque `files[]` con sha256 para `state.yaml` |
