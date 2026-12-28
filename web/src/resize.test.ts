@@ -8,6 +8,7 @@ import {
   MIN_MAIN_WIDTH,
   appPanelSpecs,
   clampSize,
+  deployYamlPanelSpec,
   dragSize,
   explorerPanelSpecs,
   keyboardSize,
@@ -148,6 +149,13 @@ describe("specs de la app", () => {
     assert.equal(appPanelSpecs({ width: 600, height: 640 }, true).sidebar.max, 600 - MIN_MAIN_WIDTH);
     assert.equal(specs.mainHeight.defaultSize, Math.round(640 * 0.42));
     assert.equal(specs.mainHeight.max, 640 - 90 - 140);
+  });
+
+  it("despliegue: el panel YAML deja alto mínimo al grafo", () => {
+    const spec = deployYamlPanelSpec(700);
+    assert.equal(spec.min, 96);
+    assert.equal(clampSize(9999, spec), 700 - 160);
+    assert.equal(clampSize(10, spec), 0);
   });
 
   it("explorador: grafo y lista nunca dejan sin espacio al detalle del chart", () => {

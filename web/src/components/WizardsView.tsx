@@ -34,6 +34,8 @@ import { TopologyGraph } from "./TopologyGraph";
 import type { PanelSpec } from "../resize";
 import type { EdgeSelection, Finding, FixContext, LinkResponse } from "../types";
 
+const NO_FINDINGS: Finding[] = [];
+
 type Props = {
   sites: SiteIndexEntry[];
   clustersBySite: Record<string, ClusterIndexEntry[]>;
@@ -1210,7 +1212,7 @@ function PreviewStage({
           focusIds={focusIds}
           neighborhood={neighborhood}
           onNeighborhood={onNeighborhood}
-          findings={preview.findings?.added ?? preview.findings?.current ?? []}
+          findings={preview.findings?.added ?? preview.findings?.current ?? NO_FINDINGS}
           selectedEdgeId={edge?.id ?? null}
           onSelectEdge={(item) => setEdge(edgeSelection(item))}
           onClearEdge={() => setEdge(null)}

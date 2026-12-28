@@ -16,6 +16,7 @@ import type {
   RefMeta,
   RefsPayload,
   SemanticDiff,
+  SiteFicha,
   SiteIndexEntry,
   TemplateDetail,
   TemplateIndexEntry,
@@ -113,6 +114,7 @@ export const api = {
   graph: (site: string, view: "network" | "kubernetes" = "network") =>
     fetchJSON<GraphPayload>(`/api/sites/${encodeURIComponent(site)}/graph?view=${view}`),
   topology: (site: string) => fetchJSON<Topology>(`/api/sites/${encodeURIComponent(site)}/topology`),
+  siteFicha: (site: string) => fetchJSON<SiteFicha>(`/api/sites/${encodeURIComponent(site)}/ficha`),
   device: (site: string, hostname: string) =>
     fetchJSON<DeviceDetail>(
       `/api/sites/${encodeURIComponent(site)}/devices/${encodeURIComponent(hostname)}`,

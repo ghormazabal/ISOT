@@ -177,3 +177,14 @@ export function explorerPanelSpecs(pane: { width: number; height: number }): { g
 }
 
 export const COMPARE_SIDE_SPEC: PanelSpec = { defaultSize: 50, min: 20, max: 80, unit: "%" };
+
+/** Alto del panel YAML debajo del grafo de despliegue. */
+export function deployYamlPanelSpec(paneHeight: number): PanelSpec {
+  const height = Math.max(240, paneHeight);
+  return {
+    defaultSize: Math.round(Math.min(280, Math.max(140, height * 0.38))),
+    min: 96,
+    max: Math.max(96, height - 160),
+    collapsible: true,
+  };
+}

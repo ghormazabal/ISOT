@@ -188,7 +188,9 @@ configuración/repo y monta `App.tsx`, que orquesta las vistas (Sitios/Red,
 Kubernetes, Renders, Editar) y el control único `CompareControl` (base →
 head, estado en `?base=&head=` vía `compare.ts`, compartido por grafo,
 listas, detalle, Archivos, hallazgos y Renders), los paneles redimensionables
-(`Splitter`), el panel de hallazgos y el detalle. La lógica pura vive en
+(`Splitter`), el panel de hallazgos, el detalle (ficha de sitio y de
+clúster: servicios, VIPs, VLAN, despliegue; al elegir un clúster el grafo
+muestra los componentes YAML) y el tema claro/oscuro. La lógica pura vive en
 módulos `*.ts` sin React (testeados con `node --test`); los componentes en
 `components/`. Todas las llamadas pasan por `api.ts`/`rendersApi.ts`, que
 añaden el prefijo `/api/repos/{id}`.

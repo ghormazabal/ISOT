@@ -98,6 +98,23 @@ export function NetworkGraphNode({ data, selected }: NodeProps<NetworkFlowNode>)
   );
 }
 
+type ComponentFlowNode = Node<GraphNode, "componentNode">;
+
+export function ComponentGraphNode({ data, selected }: NodeProps<ComponentFlowNode>) {
+  return (
+    <div className={`device-node kind-component kind-${data.kind ?? "component"}${selected ? " is-selected" : ""}${diffClass(data.diff_status)}`}>
+      <Handle type="target" position={Position.Left} />
+      <strong>{data.hostname}</strong>
+      <span className="muted">
+        {data.kind ?? "componente"}
+        {data.role ? ` · ${data.role}` : ""}
+      </span>
+      <span className="mono">{data.ip ?? data.description ?? ""}</span>
+      <Handle type="source" position={Position.Right} />
+    </div>
+  );
+}
+
 export function ReleaseGraphNode({ data, selected }: NodeProps<ReleaseFlowNode>) {
   return (
     <div className={`device-node kind-release${selected ? " is-selected" : ""}${diffClass(data.diff_status)}`}>

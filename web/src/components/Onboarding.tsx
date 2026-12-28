@@ -1,4 +1,5 @@
 import type { ConfigInfo } from "../types";
+import { ThemeToggle } from "./ThemeToggle";
 
 type Props = {
   info: Extract<ConfigInfo, { configured: false }> | null;
@@ -20,7 +21,10 @@ export function Onboarding({ info, error, checking, onRetry }: Props) {
   return (
     <main className="onboarding" id="onboarding">
       <section className="onboarding-card">
-        <p className="brand">ISoT</p>
+        <div className="onboarding-head">
+          <p className="brand">ISoT</p>
+          <ThemeToggle />
+        </div>
         <h1>Configura el repositorio de datos</h1>
         <p className="onboarding-lead">
           {info?.message ??

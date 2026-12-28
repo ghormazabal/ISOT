@@ -311,6 +311,15 @@ agrupable por clúster o par de leafs.
 
 ![Topología lógica de SITE1](docs/images/site1-topology.png)
 
+**Tema claro y oscuro.** El botón **Claro** / **Oscuro** de la barra cambia el tema. Sin preferencia guardada se usa la del sistema; el valor queda en el navegador.
+
+**Ficha de sitio y de clúster.** Al elegir un sitio, el panel Detalle muestra
+servicios canónicos (NTP, DNS, syslog), subredes, VIPs nombradas, fabric,
+hardening, orden de despliegue, procedimientos y punteros de evidencia. Un
+clic en una VIP abre su VLAN y los hosts que declaran IP ahí; un NAD salta a
+la misma VLAN; un componente de despliegue abre el release o el host. El
+clúster suma estado, registries y la captura observada.
+
 **Detalle de conexiones.** Toda línea de los grafos (Red, Kubernetes, mapa global con DCI, Comparar y la
 vista previa del wizard) es clicable: tiene un área de clic más ancha, se
 resalta al pasar el mouse y, al pincharla, resalta la conexión y sus dos
@@ -332,7 +341,10 @@ extremos (atenúa el resto). El panel **Detalle** muestra la vista
 ![Detalle de una conexión de SITE1](docs/images/edge-details.png)
 
 **Kubernetes.** Templates globales y de sitio, clústeres y nodos a partir de
-los índices.
+los índices. Al seleccionar un clúster, **Grafo** muestra el estado deseado:
+componentes de `deployments/<clúster>.yaml` (o los charts del template si no
+hay despliegue). Clic en un componente abre su detalle (herramienta, fase,
+hosts, values). **Diff values** sigue disponible en su pestaña.
 
 ![Pestaña Kubernetes con templates y clústeres](docs/images/kubernetes.png)
 
@@ -906,6 +918,8 @@ usan el repositorio por defecto): `/api/health`, `/api/repos`,
 `/api/graph?view=global`, `/api/templates`, detalle bajo demanda,
 `/api/templates/{name}/values/{release}` (lazy),
 `/api/sites/{id}/clusters/{name}/values-diff`,
+`/api/sites/{id}/ficha` (servicios, subredes, fabric, hardening, VIPs,
+hosts por VLAN, despliegue, procedimientos y evidencias; solo lectura),
 `/api/refs`, `/api/commits?rev=<ref>`, `/api/refs/resolve?ref=`,
 `/api/diff?base=<ref>&head=<ref>[&site=<id>]` (cualquier lado puede ser
 `local`), `/api/compare/files?base=&head=[&prefix=]`,

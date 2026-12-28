@@ -34,6 +34,7 @@ from isot.helm import (
     strip_charts_payload,
 )
 from isot.indexer import index_path
+from isot.ficha import cluster_ops, site_ficha
 from isot.links import diff_details, link_details, overlay_files, view_from_snapshot, view_from_tree
 from isot.inventory import (
     CLUSTER_INDEX_NAME,
@@ -1097,6 +1098,11 @@ def create_app(
             raise HTTPException(status_code=404, detail="No existe topology/index.yaml")
         return load_yaml(path)
 
+    @app.get("/api/sites/{site_id}/ficha")
+    def site_ops_ficha(site_id: str) -> dict[str, Any]:
+        base, _ = require_site(site_id)
+        return site_ficha(base, site_id)
+
     @app.get("/api/sites/{site_id}/graph")
     def site_graph(site_id: str, view: str = Query(default="network")) -> dict[str, Any]:
         base, _ = require_site(site_id)
@@ -1152,7 +1158,7 @@ def create_app(
                     if template_path.startswith("cluster-templates/") or is_library_rel(template_path)
                     else template_path.split("/", 2)[1]
                 )
-        return {
+        payload = {
             "name": name,
             "site": site_id,
             "path": rel,
@@ -1161,6 +1167,8 @@ def create_app(
             "template_site": template_site,
             "template_path": template_path,
         }
+        payload.update(cluster_ops(base, site_id, name))
+        return payload
 
     def _template_payload(base: Path, path: Path, site_id: str, name: str) -> dict[str, Any]:
         rel = rel_path(path, base)

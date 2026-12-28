@@ -11,17 +11,20 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 
+import { cssVar } from "../theme";
 import { ClusterGroup } from "./ClusterGroup";
+import { useTheme } from "./ThemeToggle";
 import { RefitOnResize } from "./RefitOnResize";
 import {
   ClusterGraphNode,
   DeviceNode,
   NetworkGraphNode,
+  ComponentGraphNode,
   ReleaseGraphNode,
   SiteGraphNode,
   TemplateGraphNode,
 } from "./DeviceNode";
-import { DIFF_STROKE, buildFlow, vlanColor } from "../layout";
+import { DIFF_STROKE, buildFlow, reuseMeasured, vlanColor } from "../layout";
 import { annotateGraph } from "../findings";
 import type { AppView, DiffStatus, Finding, GraphEdge, GraphNode, GraphPayload, GroupBy, SiteFilter, Topology } from "../types";
 
@@ -33,6 +36,7 @@ const nodeTypes = {
   siteNode: SiteGraphNode,
   networkNode: NetworkGraphNode,
   releaseNode: ReleaseGraphNode,
+  componentNode: ComponentGraphNode,
 };
 
 type Props = {
@@ -77,6 +81,7 @@ export function TopologyGraph({
   onSelectEdge,
   onClearEdge,
 }: Props) {
+  useTheme();
   const effectiveGroup: GroupBy = siteFilter === "all" && view === "network" ? "kind" : groupBy;
   const decorated = useMemo(() => annotateGraph(graph, findings), [graph, findings]);
   const visibleGraph = useMemo(() => {
@@ -99,18 +104,21 @@ export function TopologyGraph({
 
   useEffect(() => {
     const endpoints = new Set(selectedEdge ? [selectedEdge.source, selectedEdge.target] : []);
-    setNodes(
-      laid.nodes.map((node) => ({
-        ...node,
-        selected: node.id === selectedId,
-        className: selectedEdge
-          ? endpoints.has(node.id)
-            ? "edge-endpoint"
-            : node.type === "clusterGroup"
-              ? "is-dimmed-group"
-              : "is-dimmed"
-          : undefined,
-      })),
+    setNodes((current) =>
+      reuseMeasured(
+        laid.nodes.map((node) => ({
+          ...node,
+          selected: node.id === selectedId,
+          className: selectedEdge
+            ? endpoints.has(node.id)
+              ? "edge-endpoint"
+              : node.type === "clusterGroup"
+                ? "is-dimmed-group"
+                : "is-dimmed"
+            : undefined,
+        })),
+        current,
+      ),
     );
     setEdges(
       laid.edges.map((edge) => ({
@@ -143,7 +151,7 @@ export function TopologyGraph({
     <section className={`graph-pane${onSelectEdge ? " edges-clickable" : ""}${selectedEdge ? " has-edge-selection" : ""}`}>
       <header className="graph-toolbar">
         <div>
-          <h2>{isGlobal ? "Sitios" : view === "kubernetes" ? "Kubernetes" : "Topología lógica"}</h2>
+          <h2>{isGlobal ? "Sitios" : graph?.view === "deployment" ? "Despliegue" : view === "kubernetes" ? "Kubernetes" : "Topología lógica"}</h2>
           <p>
             {compare
               ? isGlobal
@@ -151,9 +159,11 @@ export function TopologyGraph({
                 : "Diff gráfico base → head (Local, ramas o commits; sin checkout)"
               : isGlobal
                 ? "Vista global: sitios y enlaces DCI (índice)"
-                : view === "kubernetes"
-                  ? "Templates, clústeres y nodos (índices)"
-                  : "Grafo armado desde el índice (nodos y connected_to)"}
+                : graph?.view === "deployment"
+                  ? "Estado deseado desde YAML: clic en un componente para ver sus YAML abajo"
+                  : view === "kubernetes"
+                    ? "Templates, clústeres y nodos (índices)"
+                    : "Grafo armado desde el índice (nodos y connected_to)"}
           </p>
         </div>
         {view === "network" && !isGlobal ? (
@@ -232,7 +242,7 @@ export function TopologyGraph({
           minZoom={0.2}
           proOptions={{ hideAttribution: true }}
         >
-          <Background color="#2c3640" gap={18} />
+          <Background color={cssVar("--line", "#2c3640")} gap={18} />
           <Controls showInteractive={false} />
           <FitFocus ids={neighborhood && visibleGraph ? visibleGraph.nodes.map((node) => node.id) : (focusIds ?? [])} />
           <RefitOnResize ids={neighborhood && visibleGraph ? visibleGraph.nodes.map((node) => node.id) : (focusIds ?? [])} />
