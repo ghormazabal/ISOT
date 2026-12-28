@@ -8,7 +8,7 @@ inventario real.
 | `demo-repo/` | Inventario de `isot demo` (SITE1 y SITE2). |
 | `messy-source/` | Ingesta: fuentes desordenadas → `expected-repo/`. Ver su README. |
 | `three-layer-repo/` | Tres capas de un solo sitio (`lab1`). Ver su README. |
-| `showcase-repo/` | Dos sitios (`core1`, `edge2`) que cubren capas, fabric, despliegue, renders y ciclo de vida. Ver su README. |
+| `showcase-repo/` | Dos sitios (`core1`, `edge2`) que cubren capas, fabric, despliegue, insumos que caducan, YAML de cada componente, renders y ciclo de vida. Ver su README. |
 
 ## Abrir las tres capas
 
@@ -49,7 +49,8 @@ cubre `tests/test_three_layer.py`.
 ## Abrir el showcase
 
 Dos sitios ficticios con el resto del modelo (fabric, capas, despliegue,
-renders, hardening, evidencias, procedimientos e ingesta):
+insumos que caducan, YAML de cada componente, renders, hardening,
+evidencias, procedimientos e ingesta):
 
 ```bash
 isot web --repo examples/showcase-repo

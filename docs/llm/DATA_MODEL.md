@@ -3,7 +3,8 @@
 Guía de referencia para **cualquier modelo** que llena o mantiene un repositorio
 de datos. El inventario base (sitios, devices, topología, clústeres, `_ingest/`)
 está en [INGEST.md](INGEST.md). Este documento cubre los bloques **opcionales**
-que un repo puede declarar además: capas, despliegue, fabric, hardening,
+que un repo puede declarar además: capas, despliegue, insumos que caducan
+(`artifacts:`), YAML de cada componente (`files`), fabric, hardening,
 evidencias, procedimientos, ciclo de vida y los datos que alimentan los
 templates de render nuevos.
 
@@ -13,7 +14,8 @@ templates de render nuevos.
   Los avisos (`XREF-001`, `K8S-VAL-001`, `DRIFT-OBS-001`, `CLONE-001`) y la
   deriva `manual` están ahí para verse, no para copiarlos a un repo limpio.
 - Ejemplo que cubre los bloques de esta guía en dos sitios ficticios
-  (`core1` y `edge2`), con un solo desfase observado a propósito:
+  (`core1` y `edge2`), con un solo desfase observado a propósito, insumos
+  de clúster y YAML de cada componente:
   [`examples/showcase-repo/`](../../examples/showcase-repo/).
 - Escribir templates de render (Jinja): [RENDERS.md](RENDERS.md).
 - Catálogo de reglas: [docs/rules.md](../rules.md).
@@ -78,11 +80,11 @@ chart **no** tienen schema: los leen las reglas, no `INV-SCH-001`.
 | Bloque | Ruta | Schema | Consulta | Reglas |
 | --- | --- | --- | --- | --- |
 | Topología, `services`, `cloned_from` | `sites/<s>/topology/index.yaml` | `topology.schema.json` | `isot validate --repo R --schemas` | `XREF-001`, `CLONE-001`, `HARD-001` (el canónico) |
-| Clúster, `values_overrides`, `status` | `sites/<s>/clusters/<nombre>.yaml` | `cluster.schema.json` | igual | `K8S-VAL-001`, `K8S-KEEP-001`, `LIFE-001`, `DRIFT-OBS-001` |
+| Clúster, `values_overrides`, `status`, `artifacts` | `sites/<s>/clusters/<nombre>.yaml` | `cluster.schema.json` | igual | `K8S-VAL-001`, `K8S-KEEP-001`, `LIFE-001`, `DRIFT-OBS-001`, `ART-001`, `ART-002` |
 | Cluster-template, charts | `cluster-templates/<n>/template.yaml` (o bajo el sitio) | `cluster-template.schema.json` | igual | `INV-HELM-001`, `K8S-VAL-001`, `LIFE-001` |
 | Capas | `layers.yaml` | `layers.schema.json` | `isot xref --repo R` | `XREF-001`, `LIFE-001` |
 | Captura observada | `observed:` en `layers.yaml`, o `observed/<s>/<c>/<release>.yaml` | el puntero va en `layers.schema.json`; el YAML de values no | `isot drift --repo R` | `DRIFT-OBS-001` |
-| Despliegue | `deployments/<id>.yaml` | `deployments.schema.json` | `isot deployments --repo R` y `isot validate` | `DEP-001` … `DEP-004`; hostnames también `XREF-001` |
+| Despliegue, `components[].files` | `deployments/<id>.yaml` | `deployments.schema.json` | `isot deployments --repo R` y `isot validate` | `DEP-001` … `DEP-004`, `ART-002`; hostnames también `XREF-001` |
 | `resource-policy: keep` | values del clúster, o un manifiesto en una fuente `k8s` / en `rendered/` | no (es contenido) | `isot validate` | `K8S-KEEP-001` |
 | Fabric | `sites/<s>/fabric/*.yaml` | `fabric.schema.json` | `isot validate --schemas` | `FAB-001` error, `FAB-002` error, `FAB-003` aviso |
 | Hardening del sitio | `sites/<s>/hardening/vars.yaml` (o `vars.yml` si no hay `.yaml`) | `hardening.schema.json` | igual | `HARD-001` |
@@ -287,6 +289,100 @@ trata lo ausente como active y `LIFE-001` no marca lo ausente.
 
 ---
 
+## 5.1 `artifacts` del clúster
+
+Opcional, en `sites/<sitio>/clusters/<nombre>.yaml`. Declara certificados y
+otros insumos que **caducan o se renuevan**. Solo metadatos: ISoT no lee el
+PEM, la clave ni el kubeconfig, y esos archivos no se versionan (`HYG-001`,
+§12).
+
+No confundas esto con `_artifacts_index.json`: ese índice lista
+`manifest-templates/`, `renders.yaml`, `rendered/` y `_ingest/`. Los
+insumos de caducidad viven en `artifacts:` del YAML del clúster.
+
+Si la fuente no nombra el insumo, **no inventes** la lista. Si nombra el
+certificado y no da la fecha, declara el insumo, omite `expires_on` y abre
+un hueco (§17). Tras una renovación, actualiza `expires_on` (y `issuer` /
+`subject` si cambiaron).
+
+```yaml cluster.schema.json
+artifacts:
+  - id: rke2-server-ca
+    kind: ca
+    subject: CN=rke2-server-ca
+    issuer: CN=rke2-server-ca
+    expires_on: "2028-06-01"
+    renew_before_days: 90
+    rotation: rke2
+    location: /var/lib/rancher/rke2/server/tls/server-ca.crt
+    used_by: [baseline]
+    description: CA del API. El PEM no se versiona.
+  - id: ingress-tls
+    kind: certificate
+    subject: CN=platform.lab1.example.invalid
+    issuer: CN=lab-ca.example.invalid
+    expires_on: "2027-09-15"
+    rotation: cert-manager
+    location: secret platform/ingress-tls
+    used_by: [platform-chart]
+  - id: admin-kubeconfig
+    kind: kubeconfig
+    subject: system:admin
+    expires_on: "2027-12-01"
+    rotation: rke2
+    location: /etc/rancher/rke2/rke2.yaml
+    used_by: [handoff]
+    description: El archivo no entra en git.
+```
+
+| Campo | Obligatorio | Valores |
+| --- | --- | --- |
+| `id` | sí | `^[a-z0-9][a-z0-9._-]{0,62}$`, único en esa lista |
+| `kind` | sí | `certificate` \| `ca` \| `kubeconfig` \| `token` \| `license` |
+| `subject` | no | CN o identidad, si la fuente la da |
+| `issuer` | no | emisor, si la fuente lo da |
+| `expires_on` | no | `YYYY-MM-DD`. Sin fecha, `ART-001` |
+| `renew_before_days` | no | entero ≥ 0; si falta, 30 |
+| `rotation` | no | `manual` \| `cert-manager` \| `rke2` \| `external` |
+| `location` | no | ruta en el nodo o puntero (`secret ns/name`, `vault:…`); nunca el contenido |
+| `used_by` | no | ids de `components[].id` del deployment **de ese clúster** |
+| `description` | no | una línea; sin secretos |
+
+Qué declarar, si la fuente lo describe:
+
+| Insumo típico | `kind` | `rotation` habitual |
+| --- | --- | --- |
+| CA del API / etcd | `ca` | `rke2` o `manual` |
+| Certificado serving del API, kubelet, etcd | `certificate` | `rke2` o `manual` |
+| TLS de Ingress o webhook | `certificate` | `cert-manager` o `manual` |
+| kubeconfig de admin o de un operador | `kubeconfig` | `rke2` o `external` |
+| token de un ServiceAccount o de CI | `token` | `external` o `manual` |
+| licencia de un producto | `license` | `manual` o `external` |
+
+Estados que calcula ISoT (fecha de hoy):
+
+| `state` | Condición | UI |
+| --- | --- | --- |
+| `ok` | faltan más días que `renew_before_days` | vigente |
+| `renew` | faltan `renew_before_days` o menos, y aún no caducó | renovar |
+| `expired` | `expires_on` ya pasó | caducado |
+| `unknown` | no hay `expires_on` | sin fecha |
+
+Reglas (aviso; no cambian el exit de `validate`):
+
+| Regla | Qué marca |
+| --- | --- |
+| `ART-001` | lista ilegible, `id`/`kind` inválido, id duplicado, fecha mal formada, falta `expires_on`, ya caducó, o entra en la ventana |
+| `ART-002` | `used_by` cita un componente que no está en `deployments/` de ese clúster, o el clúster no tiene deployment |
+
+La ficha del clúster (`GET /api/sites/{sitio}/clusters/{nombre}`) devuelve
+`artifacts` con `days_left` y `state`, y `artifact_errors` si el bloque no
+se pudo leer. En Kubernetes → clúster, el panel Detalle lista **Insumos**.
+`used_by` es clicable y abre ese componente.
+
+Ejemplo ficticio: `examples/showcase-repo/sites/core1/clusters/core1-platform.yaml`
+(`rke2-server-ca`, `rke2-serving`, `ingress-tls`, `admin-kubeconfig`).
+
 ## 6. `layers.yaml` y estado observado
 
 Opcional, en la raíz del repo de datos. ISoT solo lo lee: no reescribe capas
@@ -486,6 +582,70 @@ escribas `latest`, `*`, `main`, `master`, `head`, `stable`, `edge`, `dev` ni
 `devel`. Esos valores y la versión vacía disparan `DEP-003` (aviso) solo en
 `helm` y `gitops`. `kubectl` y `ansible` no exigen versión.
 
+### 8.1 YAML de configuración de cada componente
+
+`components[].files` es una lista de rutas **relativas a la raíz de este
+repo**. Cada ruta es un archivo que configura ese componente: YAML del
+clúster, values del chart, overlay de una capa, playbook, inventario,
+manifiesto, procedimiento. Si la fuente no dice qué archivo usa el paso,
+omite `files` (ISoT igual junta el YAML del clúster, el del deployment, las
+entradas, el template y los values del release).
+
+```yaml deployments.schema.json
+version: 1
+id: core1-platform
+site: core1
+cluster: core1-platform
+components:
+  - id: platform-chart
+    tool: helm
+    phase: day-2
+    owner: helm
+    release: platform
+    version: "1.2.0"
+    files:
+      - cluster-templates/platform/values/platform.yaml
+      - layers/operacion/values-core1-platform.yaml
+      - sites/core1/clusters/core1-platform.yaml
+```
+
+Reglas de escritura:
+
+- La ruta tiene que existir. Si no, `ART-002` (aviso).
+- No cites `.pem`, `.key`, `.crt`, `.csr`, `.p12` ni `kubeconfig*`: esos
+  archivos no se versionan (`HYG-001`) y la API de lectura los rechaza.
+- Un mismo archivo puede aparecer en varios componentes (el YAML del
+  clúster suele alimentar baseline, helm y kubectl).
+- `inputs[].path` es la entrada externa del wrapper (`file-txt` /
+  `file-conf`). `files` es la configuración que el componente aplica.
+  No mezcles los dos: un certificado no va en `inputs` ni en `files`.
+- Los insumos que caducan van en `artifacts:` del YAML del clúster (§5.1).
+
+Qué junta ISoT en `config_files` de la ficha del clúster (sin inventar
+rutas):
+
+| `role` | Origen |
+| --- | --- |
+| `cluster` | `sites/<sitio>/clusters/<nombre>.yaml` |
+| `deployment` | `deployments/<id>.yaml` de ese clúster |
+| `input` | `inputs[].path` de ese deployment |
+| `component` | `components[].files` y `source` si parece una ruta de archivo |
+| `template` | `template.yaml` resuelto por `template_ref` |
+| `values` | `values_ref` o `values/<release>.yaml` de cada chart; `component` es el id cuyo `release` coincide |
+| `layer` | fuentes de `layers.yaml` cuyo `site`/`cluster` coinciden (archivo o carpeta, tope 40) |
+
+Cada fila trae `path`, `role`, `component` (o `null`), `exists` y
+`readable`. `readable` es verdadero solo para `.yaml`, `.yml`, `.txt`,
+`.conf`, `.env`, `.md`, `.json`, `.cfg` que no sean secreto.
+
+En la UI: Kubernetes → clúster muestra el YAML del estado deseado debajo
+del grafo. Clic en un componente acota la lista a sus `files` más el YAML
+del clúster, el deployment, el template y las entradas. El panel Detalle
+lista **YAML de configuración**. `GET /api/file?path=` devuelve el texto;
+PEM, claves y kubeconfig responden 403.
+
+Ejemplo ficticio: `examples/showcase-repo/deployments/core1-platform.yaml`.
+
 `inputs`: cada entrada necesita `precedence` distinto. Sin él, o repetido,
 `DEP-004` (aviso). `file-txt` y `file-conf` llevan `path` (archivo de **este**
 repo); si no existe, `DEP-004`. `ci-var` lleva `name` (el de la variable); sin
@@ -502,6 +662,7 @@ Reglas (las emite `isot validate`, no el exit de `isot deployments`):
 | `DEP-002` | error | ciclo entre componentes o entre fases |
 | `DEP-003` | aviso | versión sin fijar en `helm` / `gitops` |
 | `DEP-004` | aviso | entrada citada que no existe, archivo ausente, `ci-var` sin `name`, `precedence` ausente o repetida |
+| `ART-002` | aviso | `components[].files` apunta a un archivo que no existe en este repo |
 
 ```bash
 isot deployments --repo R
@@ -649,6 +810,11 @@ Además de `HYG-001`, no copies secretos aunque la clave tenga otro nombre
 ([INGEST.md](INGEST.md) §3.5, `ING-SEC-001`). En hardening, registries y
 values, las credenciales se quedan fuera: referencia (`${VAR}`, `vault:…`) o
 hueco, nunca el valor.
+
+La caducidad de un certificado o kubeconfig **sí** se versiona, como
+metadatos en `artifacts:` (§5.1). El archivo `.crt` / `.pem` / kubeconfig
+no. `location` puede citar la ruta en el nodo o el nombre del Secret; no
+pegues el PEM en `description`.
 
 ---
 
@@ -986,6 +1152,13 @@ Regla de [INGEST.md](INGEST.md) §3.1, aplicada a estos bloques:
 - Versión de un componente `helm`/`gitops`, ASN, VNI, endpoint, mirror,
   provisioner: si el componente existe en la fuente y el valor no, omite el
   campo y abre hueco. No escribas `latest` ni un valor típico.
+- Insumo de `artifacts:`: si la fuente nombra el certificado y no da
+  `expires_on`, declara el insumo, omite la fecha y abre hueco en
+  `cluster:<sitio>/<nombre>` con `field` tipo
+  `sites/<sitio>/clusters/<nombre>.yaml#artifacts[rke2-server-ca].expires_on`.
+  No inventes una fecha ni copies el PEM.
+- `components[].files`: si la fuente nombra el paso y no el archivo, omite
+  `files`. No inventes una ruta.
 - Dos fuentes no coinciden (syslog de hardening ≠ `services.syslog`, por
   ejemplo) → no elijas; `kind: conflict`, `status: needs-human`, ≥2
   `candidates`.
@@ -1006,7 +1179,7 @@ No existen `layer:`, `deployment:`, `fabric:`, `evidence:` ni `procedure:`.
 Cuelga el hueco de la entidad que sí existe y pon la ruta en `field`:
 
 - capa, fabric, hardening, clone o evidencia de un sitio → `site:<id>`;
-- deployment, values o procedimiento de un clúster → `cluster:<sitio>/<nombre>`;
+- deployment, values, `artifacts` o procedimiento de un clúster → `cluster:<sitio>/<nombre>`;
 - chart → `template:<nombre>` o `template:<sitio>/<nombre>`.
 
 `ING-REF-001` (aviso) exige que esa entidad exista. Resume el hueco en una
@@ -1067,8 +1240,9 @@ Interpretación: el objetivo de una ingesta es `validate` en 0 e `index --check`
 en 0. `xref` / `drift` en 1 significa «hay un desfase que una persona tiene
 que ver», no «borra hasta que salga 0». Los avisos `DEP-003`, `K8S-VAL-001`,
 `LIFE-001`, `FAB-003`, `HARD-001`, `CLONE-001`, `EVI-001` no cambian el exit
-de `validate`. Los errores `DEP-001`, `DEP-002`, `FAB-001`, `FAB-002`,
-`PROC-001`, `HYG-001`, `INV-SCH-001` sí.
+de `validate`. Los avisos `ART-001` y `ART-002` tampoco. Los errores
+`DEP-001`, `DEP-002`, `FAB-001`, `FAB-002`, `PROC-001`, `HYG-001`,
+`INV-SCH-001` sí.
 
 En el repo de ISoT, antes de dar por buena una guía o un ejemplo:
 

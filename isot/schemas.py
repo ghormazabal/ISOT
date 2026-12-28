@@ -21,6 +21,7 @@ from typing import Any, Iterator
 
 from isot import ingest
 from isot.cabling import ARCH_COLLAPSED, ARCH_CUSTOM, ARCH_SPINE_LEAF, ATTACH_KINDS, PAIR_POLICIES
+from isot.artifacts import ARTIFACT_KINDS, ROTATIONS
 from isot.deployments import DEPLOYMENTS_DIR, INPUT_KINDS, OWNERS, PHASES, TOOLS
 from isot.evidence import EVIDENCE_DIR, RESULTS
 from isot.fabric import FABRIC_DIR, ROLES
@@ -421,6 +422,36 @@ def _cluster_schema() -> dict[str, Any]:
                     },
                 },
             },
+            "artifacts": {
+                "type": "array",
+                "description": (
+                    "Insumos que caducan o se renuevan (certificado, CA, kubeconfig, token, licencia). "
+                    "Solo metadatos: el PEM no se versiona (HYG-001)."
+                ),
+                "items": {
+                    "type": "object",
+                    "required": ["id", "kind"],
+                    "properties": {
+                        "id": _str("Id del insumo.", nullable=False, pattern=r"^[a-z0-9][a-z0-9._-]{0,62}$"),
+                        "kind": {"enum": list(ARTIFACT_KINDS)},
+                        "subject": _str(),
+                        "issuer": _str(),
+                        "expires_on": _str("Fecha de caducidad YYYY-MM-DD. ART-001 si falta, ya pasó o entra en la ventana."),
+                        "renew_before_days": {
+                            "type": "integer",
+                            "description": "Días de margen antes de expires_on. Por defecto 30.",
+                        },
+                        "rotation": {"enum": list(ROTATIONS)},
+                        "location": _str("Dónde vive en el nodo o el gestor; no es el contenido."),
+                        "used_by": {
+                            "type": "array",
+                            "items": _str(nullable=False, minLength=1),
+                            "description": "Ids de componentes de deployments/ que lo usan (ART-002).",
+                        },
+                        "description": _str(),
+                    },
+                },
+            },
             "rule_overrides": {"$ref": "#/$defs/rule_overrides"},
         },
         "$defs": _defs(),
@@ -642,6 +673,11 @@ def _deployments_schema() -> dict[str, Any]:
                 "description": "Hostnames del inventario (los cruza XREF-001).",
             },
             "groups": {"type": "array", "items": _str(nullable=False, minLength=1), "description": "Grupos de inventario."},
+            "files": {
+                "type": "array",
+                "items": _str(nullable=False, minLength=1),
+                "description": "YAML u otros archivos de configuración de este repo que alimentan el componente (ART-002 si no existen).",
+            },
             "status": _status("este componente"),
             "description": _str(),
         },

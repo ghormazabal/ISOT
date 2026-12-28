@@ -61,3 +61,47 @@ values_overrides:
   values_strategy: merge
   values_inline:
     replicas: 2
+artifacts:
+- id: rke2-server-ca
+  kind: ca
+  subject: CN=rke2-server-ca
+  issuer: CN=rke2-server-ca
+  expires_on: "2028-06-01"
+  renew_before_days: 90
+  rotation: rke2
+  location: /var/lib/rancher/rke2/server/tls/server-ca.crt
+  used_by:
+  - baseline
+  description: CA del API. Solo metadatos; el PEM no se versiona.
+- id: rke2-serving
+  kind: certificate
+  subject: CN=kube-apiserver
+  issuer: CN=rke2-server-ca
+  expires_on: "2027-12-01"
+  renew_before_days: 30
+  rotation: rke2
+  location: /var/lib/rancher/rke2/server/tls/serving-kube-apiserver.crt
+  used_by:
+  - baseline
+  description: Certificado del API server.
+- id: ingress-tls
+  kind: certificate
+  subject: CN=platform.core1.example.invalid
+  issuer: CN=lab-ca.example.invalid
+  expires_on: "2027-09-15"
+  renew_before_days: 30
+  rotation: cert-manager
+  location: secret platform/ingress-tls
+  used_by:
+  - platform-chart
+  description: TLS del ingress de plataforma.
+- id: admin-kubeconfig
+  kind: kubeconfig
+  subject: system:admin
+  expires_on: "2027-12-01"
+  renew_before_days: 30
+  rotation: rke2
+  location: /etc/rancher/rke2/rke2.yaml
+  used_by:
+  - handoff
+  description: kubeconfig de administración; el archivo no entra en git.

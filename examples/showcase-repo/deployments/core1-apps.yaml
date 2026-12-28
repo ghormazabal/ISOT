@@ -45,6 +45,9 @@ components:
   - core1-app-02
   groups:
   - core1_apps
+  files:
+  - sites/core1/clusters/core1-apps.yaml
+  - sites/core1/hardening/vars.yaml
 - id: apps
   tool: helm
   phase: day-1
@@ -58,6 +61,10 @@ components:
   release: apps
   version: 1.4.2
   namespace: apps
+  files:
+  - cluster-templates/apps-hosted/values/apps.yaml
+  - sites/core1/clusters/core1-apps.yaml
+  - observed/core1/core1-apps/apps.yaml
 - id: gateway
   tool: gitops
   phase: day-2
@@ -73,6 +80,9 @@ components:
   namespace: apps
   source: apps/gateway
   status: canary
+  files:
+  - cluster-templates/apps-hosted/values/gateway.yaml
+  - deployments/core1-apps.yaml
 - id: check
   tool: kubectl
   phase: cutover
@@ -84,3 +94,5 @@ components:
   depends_on:
   - gateway
   namespace: apps
+  files:
+  - deployments/core1-apps.yaml

@@ -87,6 +87,7 @@ class Component:
     namespace: str | None = None
     depends_on: tuple[str, ...] = ()
     inputs: tuple[str, ...] = ()
+    files: tuple[str, ...] = ()
     hosts: tuple[str, ...] = ()
     groups: tuple[str, ...] = ()
     status: str | None = None
@@ -104,6 +105,7 @@ class Component:
             "namespace": self.namespace,
             "depends_on": list(self.depends_on),
             "inputs": list(self.inputs),
+            "files": list(self.files),
             "hosts": list(self.hosts),
             "groups": list(self.groups),
             "status": self.status,
@@ -243,7 +245,7 @@ def _parse_deployment(
     )
     deployment.inputs = _parse_inputs(root, rel, data.get("inputs"), errors)
     deployment.phases = _parse_phases(rel, data.get("phases"), errors)
-    deployment.components = _parse_components(rel, data.get("components"), errors)
+    deployment.components = _parse_components(root, rel, data.get("components"), errors)
     return deployment
 
 
@@ -335,7 +337,7 @@ def _parse_phases(rel: str, raw: Any, errors: list[str]) -> list[Phase]:
     return out
 
 
-def _parse_components(rel: str, raw: Any, errors: list[str]) -> list[Component]:
+def _parse_components(root: Path, rel: str, raw: Any, errors: list[str]) -> list[Component]:
     if raw is None:
         return []
     if not isinstance(raw, list):
@@ -380,6 +382,7 @@ def _parse_components(rel: str, raw: Any, errors: list[str]) -> list[Component]:
                 namespace=_text(item.get("namespace")),
                 depends_on=_names(item.get("depends_on")),
                 inputs=_names(item.get("inputs")),
+                files=_parse_files(root, where, item.get("files"), errors),
                 hosts=_names(item.get("hosts")),
                 groups=_names(item.get("groups")),
                 status=_status(item.get("status"), f"{where}: status", errors),
@@ -405,6 +408,28 @@ def _text(value: Any) -> str | None:
         return None
     text = str(value).strip()
     return text or None
+
+
+def _parse_files(root: Path, where: str, raw: Any, errors: list[str]) -> tuple[str, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        errors.append(f"{where}: files debe ser una lista de rutas")
+        return ()
+    out: list[str] = []
+    for index, item in enumerate(raw):
+        path = _text(item)
+        if not path:
+            errors.append(f"{where}: files[{index}] vacío")
+            continue
+        try:
+            safe_rel(root, path, where=f"{where}.files[{index}]")
+        except LayersError as exc:
+            errors.append(str(exc))
+            continue
+        if path not in out:
+            out.append(path)
+    return tuple(out)
 
 
 def _names(value: Any) -> tuple[str, ...]:

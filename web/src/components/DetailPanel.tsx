@@ -13,7 +13,7 @@ import type {
 } from "../types";
 import type { ReactNode } from "react";
 
-import { componentsByPhase, dashList, hostsOnVlan, serviceEntries, vipSubnetLabel } from "../ficha";
+import { artifactStateLabel, componentsByPhase, dashList, hostsOnVlan, serviceEntries, vipSubnetLabel } from "../ficha";
 import { findDeployComponent } from "../deployGraph";
 import { formatValue } from "./ValuesTree";
 
@@ -519,6 +519,18 @@ function ComponentBody({
           <p className="mono">{component.inputs.join(", ")}</p>
         </>
       ) : null}
+      {component.files?.length ? (
+        <>
+          <h3>YAML de configuración</h3>
+          <ul className="member-list">
+            {component.files.map((path) => (
+              <li key={path} className="mono">
+                {path}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {release ? (
         <>
           <h3>Values efectivos · {release.release}</h3>
@@ -762,6 +774,54 @@ function ClusterBody({
         <>
           <h3>Registries</h3>
           <p className="mono muted">{Object.keys((cluster.registries.mirrors as Record<string, unknown>) || cluster.registries).join(", ") || "declarados"}</p>
+        </>
+      ) : null}
+      <h3>Insumos</h3>
+      {(cluster.artifacts ?? []).length === 0 ? (
+        <p className="muted">ningún certificado ni insumo con caducidad declarado</p>
+      ) : (
+        <ul className="member-list">
+          {(cluster.artifacts ?? []).map((item) => (
+            <li key={item.id}>
+              <strong>{item.id}</strong>
+              <span className="muted"> · {item.kind} · {artifactStateLabel(item.state)}</span>
+              {item.expires_on ? <span className="mono muted"> · {item.expires_on}</span> : null}
+              {item.days_left != null ? <span className="muted"> · {item.days_left} d</span> : null}
+              {item.rotation ? <span className="muted"> · {item.rotation}</span> : null}
+              {item.location ? <div className="mono muted">{item.location}</div> : null}
+              {item.used_by?.length ? (
+                <div>
+                  {item.used_by.map((componentId, index) => (
+                    <span key={componentId}>
+                      {index > 0 ? ", " : null}
+                      {onSelectComponent ? (
+                        <button type="button" className="text-link" onClick={() => onSelectComponent(componentId)}>
+                          {componentId}
+                        </button>
+                      ) : (
+                        <span className="mono">{componentId}</span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(cluster.config_files ?? []).length > 0 ? (
+        <>
+          <h3>YAML de configuración</h3>
+          <ul className="member-list">
+            {(cluster.config_files ?? []).map((item) => (
+              <li key={`${item.role}-${item.component ?? ""}-${item.path}`}>
+                <span className="mono">{item.path}</span>
+                <span className="muted"> · {item.role}</span>
+                {item.component ? <span className="muted"> · {item.component}</span> : null}
+                {!item.exists ? <span className="muted"> · falta</span> : null}
+              </li>
+            ))}
+          </ul>
         </>
       ) : null}
       <DeploymentBlocks

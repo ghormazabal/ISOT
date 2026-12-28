@@ -49,6 +49,9 @@ def test_schema_constants_follow_code() -> None:
     assert components["phase"]["anyOf"][0]["enum"] == list(deployments.PHASES)
     inputs = built["deployments.schema.json"]["properties"]["inputs"]["items"]["properties"]
     assert inputs["kind"]["enum"] == list(deployments.INPUT_KINDS)
+    artifacts = built["cluster.schema.json"]["properties"]["artifacts"]["items"]["properties"]
+    assert artifacts["kind"]["enum"] == ["certificate", "ca", "kubeconfig", "token", "license"]
+    assert "files" in built["deployments.schema.json"]["properties"]["components"]["items"]["properties"]
     for name in ("cluster.schema.json", "cluster-template.schema.json", "deployments.schema.json"):
         assert built[name]["properties"]["status"]["enum"] == list(lifecycle.STATUSES)
     assert set(built["fabric.schema.json"]["properties"]["roles"]["properties"]) == set(fabric.ROLES)

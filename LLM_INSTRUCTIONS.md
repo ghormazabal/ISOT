@@ -55,7 +55,10 @@ Los JSON índice son **generados**. No los edites a mano.
 Abre el YAML de detalle **solo bajo demanda**:
 
 - Host: `path` del índice de dispositivos.
-- Clúster: `sites/<id>/clusters/<nombre>.yaml`.
+- Clúster: `sites/<id>/clusters/<nombre>.yaml`. Ahí viven `values_overrides`,
+  `status` y, si están declarados, `artifacts:` (metadatos de caducidad).
+- Deployment del clúster: `deployments/<id>.yaml`. Cada componente puede
+  listar `files:` (rutas de este repo).
 - Template global: `cluster-templates/<nombre>/template.yaml` (legacy: `<nombre>.yaml` en el primer nivel). Si el repo de datos no lo tiene, se resuelve en las carpetas `templates:` de `isot.yaml` y luego en `templates/cluster-templates/` de ISoT (ruta virtual `@isot/<nombre>/template.yaml`).
 - Template de sitio: `sites/<id>/cluster-templates/<nombre>/template.yaml`.
 - Values de un chart: **no** están en el YAML del template si usa `values_ref`. Abre `cluster-templates/<nombre>/values/<archivo>.yaml` (o el `values_inline` del chart) **solo al expandir ese release**.
@@ -232,14 +235,37 @@ inventario (`XREF-001`, `DRIFT-OBS-001`) sin escribir nada. La semántica
 También opcional: `deployments/<sitio|clúster>.yaml`
 ([`schemas/deployments.schema.json`](schemas/deployments.schema.json)) declara
 cómo se despliega lo que el inventario describe (componentes, herramienta,
-controlador dueño, versión fijada, entradas externas con su precedencia y
-fases con `depends_on`); de ahí salen el orden de aplicación, las reglas
-`DEP-001` … `DEP-004` y los templates `gitops-bundle`, `apply-checklist` y
-`ansible-inventory`. El campo `status` (`template`, `draft`, `active`,
+controlador dueño, versión fijada, entradas externas con su precedencia,
+`files` de configuración y fases con `depends_on`); de ahí salen el orden
+de aplicación, las reglas `DEP-001` … `DEP-004` y los templates
+`gitops-bundle`, `apply-checklist` y `ansible-inventory`.
+
+Los certificados, CA, kubeconfig, tokens y licencias que caducan van en
+`artifacts:` del YAML del clúster, no en `inputs` ni en git. Cada ítem
+lleva `id` y `kind` (`certificate` | `ca` | `kubeconfig` | `token` |
+`license`); `expires_on` (`YYYY-MM-DD`), `renew_before_days` (default 30),
+`rotation` (`manual` | `cert-manager` | `rke2` | `external`), `location`
+(ruta o puntero, nunca el contenido) y `used_by` (ids de componentes de
+ese deployment). Si la fuente no nombra el insumo, no inventes la lista.
+Tras renovar, actualiza `expires_on`. `ART-001` avisa fecha ausente,
+caducada o dentro de la ventana. `ART-002` avisa `used_by` que no existe
+o `components[].files` cuya ruta no está en el repo. El PEM no se
+versiona (`HYG-001`). `_artifacts_index.json` es otra cosa: índice de
+renders e `_ingest/`.
+
+`components[].files` lista rutas de **este** repo (YAML del clúster,
+values, overlay, playbook) que configuran ese paso. ISoT también junta
+solo el YAML del clúster, el deployment, las entradas, el template, los
+values del release y las fuentes de capa del mismo sitio/clúster. En la
+UI, Kubernetes → clúster muestra **Insumos** y el panel **YAML**; clic en
+un componente acota los archivos. `GET /api/file?path=` lee YAML/texto y
+rechaza PEM, claves y kubeconfig.
+
+El campo `status` (`template`, `draft`, `active`,
 `canary`, `deprecated`) habilita la higiene de `LIFE-001`, y `K8S-KEEP-001`
 avisa de los recursos `helm.sh/resource-policy: keep` que quedan huérfanos al
 apagarlos. Todo en [docs/llm/RENDERS.md](docs/llm/RENDERS.md) §10 y
-[docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md) §5 y §8–§9.
+[docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md) §5, §5.1 y §8–§9.
 
 También opcional, y en el mismo documento §12 (rutas, schemas y snippets en
 [docs/llm/DATA_MODEL.md](docs/llm/DATA_MODEL.md) §10–§15):

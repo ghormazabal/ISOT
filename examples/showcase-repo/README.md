@@ -32,6 +32,8 @@ topologías, con el motivo en `rule_overrides`.
 | Fabric ASN / VXLAN / peers TEST-NET | `sites/<sitio>/fabric/index.yaml` |
 | Cluster-templates y values | `cluster-templates/` |
 | Clústeres, NADs, MetalLB, registries, status | `sites/<sitio>/clusters/` |
+| Insumos que caducan (CA, certificado, kubeconfig) | `artifacts:` en `sites/<sitio>/clusters/*.yaml`; ficha **Insumos** |
+| YAML de cada componente | `components[].files` en `deployments/`; panel **YAML** bajo el grafo |
 | `values_strategy: merge` | chart `platform` y el override de `core1-platform` |
 | `values_strategy: replace` | override del release `apps` en `core1-apps` (repite las claves hermanas) |
 | `replace_keys` | override del release `gateway` (repite `ingress`, `hosts` y `replicas`) |
@@ -45,6 +47,26 @@ topologías, con el motivo en `rule_overrides`.
 | Procedimientos | `procedures/` |
 | Ingesta | `_ingest/` |
 | Ciclo de vida | `active` plataforma, `canary` apps, `draft` edge, `template` en `edge-hosted` (sí referenciado), `deprecated` en `retired-notes` y en `core1-storage` (no referenciados) |
+
+## Insumos y YAML de configuración
+
+Solo metadatos. No hay PEM ni kubeconfig en git.
+
+| Clúster | `artifacts:` | Qué cubre |
+| --- | --- | --- |
+| `core1-platform` | `rke2-server-ca`, `rke2-serving`, `ingress-tls`, `admin-kubeconfig` | CA y serving de RKE2, TLS de Ingress (`cert-manager`), kubeconfig de admin |
+| `core1-apps` | `apps-ingress-tls`, `apps-kubeconfig` | TLS del ingress de aplicaciones; kubeconfig en `vault:…` |
+| `edge2-edge` | `edge-api-cert`, `edge-kubeconfig` | certificado del API; kubeconfig de aceptación |
+
+Las fechas del ejemplo quedan lejos a propósito: el validador no dispara
+`ART-001`. Cada componente de `deployments/core1-platform.yaml`,
+`core1-apps.yaml` y `edge2-edge.yaml` declara `files:` (values, overlay,
+YAML del clúster, hardening o procedimiento).
+
+En la UI: `isot web --repo examples/showcase-repo` → Kubernetes →
+`core1-platform`. Detalle → **Insumos**. Debajo del grafo, **YAML ·
+core1-platform**. Clic en `platform-chart` acota values y overlay de ese
+componente.
 
 ## Cómo abrirlo
 

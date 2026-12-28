@@ -45,6 +45,9 @@ components:
   - edge2-worker-02
   groups:
   - edge2_bm
+  files:
+  - sites/edge2/clusters/edge2-edge.yaml
+  - sites/edge2/hardening/vars.yaml
 - id: edge-chart
   tool: helm
   phase: day-1
@@ -58,6 +61,10 @@ components:
   release: edge
   version: 0.9.1
   namespace: edge
+  files:
+  - cluster-templates/edge-hosted/values/edge.yaml
+  - layers/edge/values-edge2-edge.yaml
+  - sites/edge2/clusters/edge2-edge.yaml
 - id: namespaces
   tool: kubectl
   phase: day-2
@@ -69,6 +76,8 @@ components:
   depends_on:
   - edge-chart
   namespace: edge
+  files:
+  - deployments/edge2-edge.yaml
 - id: accept
   tool: kubectl
   phase: cutover
@@ -80,3 +89,6 @@ components:
   depends_on:
   - namespaces
   namespace: edge
+  files:
+  - deployments/edge2-edge.yaml
+  - procedures/edge2-bootstrap.yaml

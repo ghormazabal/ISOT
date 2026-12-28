@@ -30,6 +30,35 @@ export function componentsByPhase(deployment: DeploymentFicha | null): Array<{ p
     .filter((group) => group.rows.length > 0);
 }
 
+export function artifactStateLabel(state: string | null | undefined): string {
+  if (state === "expired") return "caducado";
+  if (state === "renew") return "renovar";
+  if (state === "ok") return "vigente";
+  return "sin fecha";
+}
+
+const CLUSTER_FILE_ROLES = new Set(["cluster", "deployment", "template", "input"]);
+
+export function configFilesFor(
+  files: Array<{ path: string; role?: string; component?: string | null }> | undefined,
+  componentId: string | null,
+): Array<{ path: string; role?: string; component?: string | null }> {
+  const rows = files ?? [];
+  const scoped = !componentId
+    ? rows
+    : rows.filter((item) => {
+        if (item.component) return item.component === componentId;
+        if (item.role === "values") return false;
+        return !item.role || CLUSTER_FILE_ROLES.has(item.role);
+      });
+  const seen = new Set<string>();
+  return scoped.filter((item) => {
+    if (seen.has(item.path)) return false;
+    seen.add(item.path);
+    return true;
+  });
+}
+
 export function serviceEntries(services: SiteFicha["services"] | undefined): Array<{ key: string; value: string }> {
   if (!services) return [];
   const keys = ["ntp", "dns", "syslog", "http_proxy"] as const;

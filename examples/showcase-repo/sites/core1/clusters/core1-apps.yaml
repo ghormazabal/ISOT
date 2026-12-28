@@ -63,3 +63,25 @@ values_overrides:
       hosts:
       - gateway.core1.example.invalid
       replicas: 2
+artifacts:
+- id: apps-ingress-tls
+  kind: certificate
+  subject: CN=apps.core1.example.invalid
+  issuer: CN=lab-ca.example.invalid
+  expires_on: "2027-08-01"
+  renew_before_days: 30
+  rotation: cert-manager
+  location: secret apps/ingress-tls
+  used_by:
+  - gateway
+  description: TLS del ingress de aplicaciones.
+- id: apps-kubeconfig
+  kind: kubeconfig
+  subject: system:admin
+  expires_on: "2027-11-01"
+  renew_before_days: 30
+  rotation: external
+  location: vault:secret/core1-apps/kubeconfig
+  used_by:
+  - check
+  description: Acceso de corte; el kubeconfig vive fuera del repo.

@@ -1,16 +1,19 @@
 """Ficha de sitio y extras de clúster para la UI de operación.
 
 Solo lectura. Junta topología, fabric, hardening, VIPs, hosts por VLAN,
-despliegue, procedimientos, evidencias y deriva observada. Sin carpeta
-opcional el bloque sale vacío: no se inventa inventario.
+despliegue, procedimientos, evidencias, deriva observada, insumos que
+caducan y los YAML de configuración del clúster. Sin carpeta opcional el
+bloque sale vacío: no se inventa inventario.
 """
 
 from __future__ import annotations
 
 import ipaddress
+from datetime import date
 from pathlib import Path
 from typing import Any
 
+from isot.artifacts import cluster_config_files, parse_artifacts
 from isot.deployments import load_deployments
 from isot.drift import observed_diffs
 from isot.evidence import load_evidence
@@ -357,6 +360,11 @@ def cluster_ops(root: Path, site_id: str, cluster_name: str) -> dict[str, Any]:
         if item.get("site") == site_id and item.get("cluster") == cluster_name
     ]
     registries = cluster.get("registries") if isinstance(cluster.get("registries"), dict) else None
+    artifacts, artifact_errors = parse_artifacts(
+        cluster.get("artifacts"),
+        where=f"sites/{site_id}/clusters/{cluster_name}.yaml: artifacts",
+    )
+    as_of = date.today()
     return {
         "status": cluster.get("status"),
         "vips": cluster_vips(cluster, topology),
@@ -364,4 +372,7 @@ def cluster_ops(root: Path, site_id: str, cluster_name: str) -> dict[str, Any]:
         "deployment": deployment.to_dict() if deployment is not None else None,
         "procedures": procedures,
         "observed": observed,
+        "artifacts": [item.to_dict(as_of=as_of) for item in artifacts],
+        "artifact_errors": artifact_errors,
+        "config_files": cluster_config_files(root, site_id, cluster_name, cluster, deployment),
     }

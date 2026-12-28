@@ -259,6 +259,14 @@
             },
             "description": "Grupos de inventario."
           },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "YAML u otros archivos de configuración de este repo que alimentan el componente (ART-002 si no existen)."
+          },
           "status": {
             "enum": [
               "template",

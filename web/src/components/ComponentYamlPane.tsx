@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 
 import { api } from "../api";
 import { findDeployComponent } from "../deployGraph";
-import type { ChartMeta, ChartValues, ClusterDetail } from "../types";
-import { componentDetailYaml, toYaml } from "../yamlDump";
+import { configFilesFor } from "../ficha";
+import type { ChartMeta, ClusterConfigFile, ClusterDetail } from "../types";
+import { componentDetailYaml } from "../yamlDump";
 
 type YamlBlock = {
   id: string;
@@ -19,41 +20,44 @@ type Props = {
 
 export function ComponentYamlPane({ cluster, componentId, charts = [] }: Props) {
   const component = findDeployComponent(cluster, componentId, charts);
-  const [values, setValues] = useState<ChartValues | null>(null);
-  const [valuesError, setValuesError] = useState<string | null>(null);
+  const mapped = configFilesFor(cluster.config_files, componentId) as ClusterConfigFile[];
+  const [blocks, setBlocks] = useState<YamlBlock[]>([]);
 
   useEffect(() => {
-    setValues(null);
-    setValuesError(null);
-    if (!component?.release) return;
-    const templateRef = cluster.data.template_ref ? String(cluster.data.template_ref) : "";
-    if (!templateRef) return;
     let cancelled = false;
-    api
-      .templateValues(cluster.template_site || "global", templateRef, component.release)
-      .then((payload) => {
-        if (!cancelled) setValues(payload);
-      })
-      .catch((err: Error) => {
-        if (!cancelled) setValuesError(err.message);
+    const next: YamlBlock[] = [];
+    if (component) {
+      next.push({
+        id: "component",
+        path: cluster.deployment?.path ?? cluster.template_path ?? cluster.path,
+        body: componentDetailYaml(
+          component as unknown as Record<string, unknown>,
+          (cluster.deployment?.inputs ?? []) as unknown as Array<Record<string, unknown>>,
+        ),
       });
+    }
+    setBlocks(next);
+
+    const paths = mapped.filter((item) => item.readable).map((item) => item.path);
+    const unique = [...new Set(paths)].slice(0, 12);
+    Promise.all(
+      unique.map(async (path) => {
+        try {
+          const payload = await api.repoFile(path);
+          return { id: path, path, body: payload.text };
+        } catch (err) {
+          return { id: path, path, body: err instanceof Error ? err.message : "no se pudo leer" };
+        }
+      }),
+    ).then((loaded) => {
+      if (!cancelled) setBlocks([...next, ...loaded]);
+    });
     return () => {
       cancelled = true;
     };
-  }, [cluster, component?.release]);
+  }, [cluster, componentId, component?.id, mapped.map((item) => item.path).join("|")]);
 
-  if (!componentId) {
-    return (
-      <section className="component-yaml">
-        <header>
-          <h2>YAML</h2>
-          <p>Clic en un componente del grafo para ver los YAML vinculados.</p>
-        </header>
-      </section>
-    );
-  }
-
-  if (!component) {
+  if (componentId && !component) {
     return (
       <section className="component-yaml">
         <header>
@@ -64,37 +68,17 @@ export function ComponentYamlPane({ cluster, componentId, charts = [] }: Props) 
     );
   }
 
-  const blocks: YamlBlock[] = [
-    {
-      id: "component",
-      path: cluster.deployment?.path ?? cluster.template_path ?? cluster.path,
-      body: componentDetailYaml(
-        component as unknown as Record<string, unknown>,
-        (cluster.deployment?.inputs ?? []) as unknown as Array<Record<string, unknown>>,
-      ),
-    },
-  ];
-
-  if (component.release) {
-    const valuesPath = values?.path || `values/${component.release}.yaml`;
-    let body = "Cargando values…";
-    if (valuesError) body = valuesError;
-    else if (values?.missing) body = values.error || "Este release no declara values.";
-    else if (values?.error) body = values.error;
-    else if (values) body = toYaml(values.values ?? {});
-    blocks.push({ id: "values", path: valuesPath, body });
-  }
-
-  const fileInputs = (cluster.deployment?.inputs ?? []).filter((item) => {
-    const ids = component.inputs ?? [];
-    return ids.includes(item.id) && Boolean(item.path);
-  });
+  const missing = mapped.filter((item) => !item.exists);
 
   return (
     <section className="component-yaml">
       <header>
-        <h2>YAML · {component.id}</h2>
-        <p>Archivos vinculados al componente. El detalle de la ficha queda al costado.</p>
+        <h2>{component ? `YAML · ${component.id}` : `YAML · ${cluster.name}`}</h2>
+        <p>
+          {component
+            ? "Archivos de configuración vinculados a este componente."
+            : "YAML de configuración del estado deseado del clúster. Clic en un componente para acotar."}
+        </p>
       </header>
       {blocks.map((block) => (
         <article key={block.id} className="component-yaml-block">
@@ -102,15 +86,10 @@ export function ComponentYamlPane({ cluster, componentId, charts = [] }: Props) 
           <pre className="detail-yaml">{block.body}</pre>
         </article>
       ))}
-      {fileInputs.length ? (
+      {mapped.length === 0 ? <p className="muted">Este clúster no tiene YAML de configuración mapeados.</p> : null}
+      {missing.length ? (
         <p className="muted component-yaml-inputs">
-          Entradas de archivo:{" "}
-          {fileInputs.map((item, index) => (
-            <span key={item.id}>
-              {index > 0 ? " · " : ""}
-              <span className="mono">{item.path}</span>
-            </span>
-          ))}
+          Faltan: {missing.map((item) => item.path).join(" · ")}
         </p>
       ) : null}
     </section>

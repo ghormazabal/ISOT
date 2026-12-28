@@ -18,6 +18,7 @@ from isot.rules.registry import RULES, catalog as registry_catalog
 from isot.rules.remediation import fill_default_remediations
 
 # Import side effects: register rules.
+import isot.rules.artifacts  # noqa: F401
 import isot.rules.clone  # noqa: F401
 import isot.rules.deployments  # noqa: F401
 import isot.rules.fabric  # noqa: F401

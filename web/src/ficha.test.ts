@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { componentsByPhase, dashList, hostsOnVlan, serviceEntries, vipSubnetLabel } from "./ficha.ts";
+import { artifactStateLabel, componentsByPhase, configFilesFor, dashList, hostsOnVlan, serviceEntries, vipSubnetLabel } from "./ficha.ts";
 import type { SiteFicha } from "./types.ts";
 
 const ficha = {
@@ -56,5 +56,21 @@ describe("ficha", () => {
       ["bootstrap", "day-1"],
     );
     assert.equal(groups[1]?.rows[0]?.release, "metallb");
+  });
+
+  it("etiqueta insumos y acota YAML al componente", () => {
+    assert.equal(artifactStateLabel("renew"), "renovar");
+    assert.equal(artifactStateLabel("expired"), "caducado");
+    const files = [
+      { path: "deployments/core1-platform.yaml", role: "deployment", component: null },
+      { path: "values/platform.yaml", role: "values", component: "platform-chart" },
+      { path: "values/metallb.yaml", role: "values", component: "metallb" },
+      { path: "layers/hardening/vars.yaml", role: "layer", component: null },
+      { path: "values/metallb.yaml", role: "component", component: "metallb" },
+    ];
+    assert.deepEqual(
+      configFilesFor(files, "metallb").map((item) => item.path),
+      ["deployments/core1-platform.yaml", "values/metallb.yaml"],
+    );
   });
 });
