@@ -48,6 +48,10 @@ components:
   - core1-worker-02
   groups:
   - core1_bm
+  files:
+  - sites/core1/clusters/core1-platform.yaml
+  - sites/core1/hardening/vars.yaml
+  - layers/hardening/inventory-core1.yaml
 - id: metallb
   tool: helm
   phase: day-1
@@ -61,6 +65,9 @@ components:
   release: metallb
   version: 0.14.9
   namespace: metallb-system
+  files:
+  - cluster-templates/platform/values/metallb.yaml
+  - sites/core1/clusters/core1-platform.yaml
 - id: registries
   tool: kubectl
   phase: day-1
@@ -72,6 +79,9 @@ components:
   depends_on:
   - baseline
   namespace: kube-system
+  files:
+  - sites/core1/clusters/core1-platform.yaml
+  - layers/infraestructura/registries.env
 - id: bundle
   tool: gitops
   phase: day-1
@@ -86,6 +96,9 @@ components:
   version: 1.2.0
   namespace: platform
   source: platform
+  files:
+  - deployments/core1-platform.yaml
+  - layers/operacion/manifests/platform-keep.yaml
 - id: platform-chart
   tool: helm
   phase: day-2
@@ -100,6 +113,10 @@ components:
   release: platform
   version: 1.2.0
   namespace: platform
+  files:
+  - cluster-templates/platform/values/platform.yaml
+  - layers/operacion/values-core1-platform.yaml
+  - sites/core1/clusters/core1-platform.yaml
 - id: handoff
   tool: kubectl
   phase: cutover
@@ -112,3 +129,6 @@ components:
   - platform-chart
   - bundle
   namespace: platform
+  files:
+  - deployments/core1-platform.yaml
+  - procedures/core1-platform-day1.yaml

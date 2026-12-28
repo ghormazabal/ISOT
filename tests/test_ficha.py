@@ -41,6 +41,8 @@ def test_cluster_ops_includes_deployment_and_observed() -> None:
     assert platform["deployment"]["id"] == "core1-platform"
     assert platform["deployment"]["phase_order"] == ["bootstrap", "day-1", "day-2", "cutover"]
     assert platform["registries"]["mirrors"]
+    assert any(item["id"] == "rke2-server-ca" for item in platform["artifacts"])
+    assert any(item["path"] == "deployments/core1-platform.yaml" for item in platform["config_files"])
     apps = cluster_ops(SHOWCASE, "core1", "core1-apps")
     assert apps["observed"]
     assert apps["observed"][0]["differences"][0]["path"] == "customValues.replicas"

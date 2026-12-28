@@ -368,7 +368,13 @@ components:
     version: "4.11.3"          # fíjala: DEP-003 avisa si falta o no fija nada (latest, *, main, master, head, stable, edge, dev, devel)
     depends_on: [base]
     inputs: [versiones]
+    files: [cluster-templates/lab1/values/ingress.yaml]
 ```
+
+`files` son rutas de este repo que configuran el componente (values,
+overlay, YAML del clúster). Si la ruta no existe, `ART-002`. No cites PEM
+ni kubeconfig. Los insumos que caducan van en `artifacts:` del YAML del
+clúster ([DATA_MODEL.md](DATA_MODEL.md) §5.1 y §8.1).
 
 Fases conocidas: `bootstrap`, `day-1`, `day-2`, `cutover`. El orden de
 aplicación es topológico: primero las fases (lo declarado en `phases`, o el

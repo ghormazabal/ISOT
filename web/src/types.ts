@@ -266,9 +266,33 @@ export type DeploymentComponent = {
   namespace?: string | null;
   source?: string | null;
   inputs?: string[];
+  files?: string[];
   groups?: string[];
   status?: string | null;
   description?: string | null;
+};
+
+export type ClusterArtifact = {
+  id: string;
+  kind: string;
+  subject?: string | null;
+  issuer?: string | null;
+  expires_on?: string | null;
+  renew_before_days?: number;
+  rotation?: string | null;
+  location?: string | null;
+  used_by?: string[];
+  description?: string | null;
+  days_left?: number | null;
+  state?: "ok" | "renew" | "expired" | "unknown";
+};
+
+export type ClusterConfigFile = {
+  path: string;
+  role: string;
+  component?: string | null;
+  exists: boolean;
+  readable: boolean;
 };
 
 export type DeploymentInput = {
@@ -396,6 +420,15 @@ export type ClusterDetail = {
   deployment?: DeploymentFicha | null;
   procedures?: ProcedureFicha[];
   observed?: ObservedDiff[];
+  artifacts?: ClusterArtifact[];
+  artifact_errors?: string[];
+  config_files?: ClusterConfigFile[];
+};
+
+export type RepoFilePayload = {
+  path: string;
+  text: string;
+  bytes: number;
 };
 
 export type TemplateDetail = {

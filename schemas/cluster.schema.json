@@ -257,6 +257,85 @@
         }
       }
     },
+    "artifacts": {
+      "type": "array",
+      "description": "Insumos que caducan o se renuevan (certificado, CA, kubeconfig, token, licencia). Solo metadatos: el PEM no se versiona (HYG-001).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+            "description": "Id del insumo."
+          },
+          "kind": {
+            "enum": [
+              "certificate",
+              "ca",
+              "kubeconfig",
+              "token",
+              "license"
+            ]
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "issuer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expires_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Fecha de caducidad YYYY-MM-DD. ART-001 si falta, ya pasó o entra en la ventana."
+          },
+          "renew_before_days": {
+            "type": "integer",
+            "description": "Días de margen antes de expires_on. Por defecto 30."
+          },
+          "rotation": {
+            "enum": [
+              "manual",
+              "cert-manager",
+              "rke2",
+              "external"
+            ]
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Dónde vive en el nodo o el gestor; no es el contenido."
+          },
+          "used_by": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Ids de componentes de deployments/ que lo usan (ART-002)."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
     "rule_overrides": {
       "$ref": "#/$defs/rule_overrides"
     }

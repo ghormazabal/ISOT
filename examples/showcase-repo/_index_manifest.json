@@ -10,11 +10,11 @@
     "renders.yaml": "be25f7ae57ec6e3e58a395f0625d8d45cab20229",
     "sites.yaml": "dc2e1c41a7ddb4556dee7d9d741dc6eebeb73c01",
     "sites/core1/cluster-templates": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-    "sites/core1/clusters": "5dd687c20cf71a7948865f41cfa4212543b49a14",
+    "sites/core1/clusters": "bb0af1eae2d93146975f8927b88ad52440ea0953",
     "sites/core1/devices": "b0a382bdf1b39f5bfa7698a1f0db941626865e44",
     "sites/core1/renders.yaml": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
     "sites/edge2/cluster-templates": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
-    "sites/edge2/clusters": "6f26607803e7b900789a808817904a55fba404d5",
+    "sites/edge2/clusters": "8c1141a905fe7c636428ae9d6d1b4ceb5b7a6fbd",
     "sites/edge2/devices": "7fadacf513016a7608faf623771d26eb5f7eae73",
     "sites/edge2/renders.yaml": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
   }

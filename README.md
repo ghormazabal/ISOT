@@ -318,7 +318,11 @@ servicios canónicos (NTP, DNS, syslog), subredes, VIPs nombradas, fabric,
 hardening, orden de despliegue, procedimientos y punteros de evidencia. Un
 clic en una VIP abre su VLAN y los hosts que declaran IP ahí; un NAD salta a
 la misma VLAN; un componente de despliegue abre el release o el host. El
-clúster suma estado, registries y la captura observada.
+clúster suma estado, registries, la captura observada, **Insumos**
+(certificados, CA, kubeconfig, tokens o licencias declarados en
+`artifacts:`: tipo, vigencia, caducidad, rotación y dónde viven) y la lista
+**YAML de configuración** (clúster, deployment, values, overlays y
+`components[].files`). El PEM no se muestra ni se versiona.
 
 **Detalle de conexiones.** Toda línea de los grafos (Red, Kubernetes, mapa global con DCI, Comparar y la
 vista previa del wizard) es clicable: tiene un área de clic más ancha, se
@@ -343,8 +347,11 @@ extremos (atenúa el resto). El panel **Detalle** muestra la vista
 **Kubernetes.** Templates globales y de sitio, clústeres y nodos a partir de
 los índices. Al seleccionar un clúster, **Grafo** muestra el estado deseado:
 componentes de `deployments/<clúster>.yaml` (o los charts del template si no
-hay despliegue). Clic en un componente abre su detalle (herramienta, fase,
-hosts, values). **Diff values** sigue disponible en su pestaña.
+hay despliegue). Debajo, el panel **YAML** abre los archivos de
+configuración mapeados (YAML del clúster, deployment, values, capas y
+`files` de cada componente). Clic en un componente abre su detalle
+(herramienta, fase, hosts, values, `files`) y acota ese panel a sus
+archivos. **Diff values** sigue disponible en su pestaña.
 
 ![Pestaña Kubernetes con templates y clústeres](docs/images/kubernetes.png)
 
@@ -849,9 +856,11 @@ Cómo abrirlo: [examples/README.md](examples/README.md).
 
 `examples/showcase-repo/` son dos sitios ficticios (`core1` y `edge2`, este
 último clonado y ya limpio) que cubren el resto del modelo: address space,
-fabric, capas, despliegue, renders, hardening, evidencias, procedimientos e
-ingesta. El validador **sale 0**. `isot drift` sale 1 por una captura
-observada distinta a propósito.
+fabric, capas, despliegue, insumos que caducan, YAML de cada componente,
+renders, hardening, evidencias, procedimientos e ingesta. El validador
+**sale 0**. `isot drift` sale 1 por una captura observada distinta a
+propósito. En Kubernetes → `core1-platform` se ven **Insumos** y el panel
+**YAML**.
 
 MGMT001 de SITE1 es un switch de gestión genérico (`vendor: generic`,
 `model: mgmt-48x1g`, `os: nos`); el resto de switches son `leaf-32x100g`
@@ -917,9 +926,13 @@ usan el repositorio por defecto): `/api/health`, `/api/repos`,
 `/api/sites/{id}/clusters`, `/api/sites/{id}/graph?view=network|kubernetes`,
 `/api/graph?view=global`, `/api/templates`, detalle bajo demanda,
 `/api/templates/{name}/values/{release}` (lazy),
+`/api/sites/{id}/clusters/{name}` (YAML del clúster más `artifacts`,
+`artifact_errors` y `config_files`),
 `/api/sites/{id}/clusters/{name}/values-diff`,
 `/api/sites/{id}/ficha` (servicios, subredes, fabric, hardening, VIPs,
 hosts por VLAN, despliegue, procedimientos y evidencias; solo lectura),
+`/api/file?path=` (YAML, texto, conf, env, json o markdown del repo;
+rechaza PEM, claves y kubeconfig),
 `/api/refs`, `/api/commits?rev=<ref>`, `/api/refs/resolve?ref=`,
 `/api/diff?base=<ref>&head=<ref>[&site=<id>]` (cualquier lado puede ser
 `local`), `/api/compare/files?base=&head=[&prefix=]`,

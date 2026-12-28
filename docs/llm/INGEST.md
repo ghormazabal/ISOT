@@ -7,10 +7,12 @@ mantenerlo al día cuando las fuentes cambian.
 
 - Desarrollo de la herramienta y edición puntual de un repo de datos ya
   existente: [`LLM_INSTRUCTIONS.md`](../../LLM_INSTRUCTIONS.md).
-- Capas, despliegues, fabric, hardening, evidencias, procedimientos y los
+- Capas, despliegues, insumos que caducan (`artifacts:`), YAML de cada
+  componente (`files`), fabric, hardening, evidencias, procedimientos y los
   datos que alimentan los templates de render nuevos:
-  [`DATA_MODEL.md`](DATA_MODEL.md). Ejemplo:
-  [`examples/three-layer-repo/`](../../examples/three-layer-repo/).
+  [`DATA_MODEL.md`](DATA_MODEL.md). Ejemplos:
+  [`examples/three-layer-repo/`](../../examples/three-layer-repo/) y
+  [`examples/showcase-repo/`](../../examples/showcase-repo/).
 - Catálogo de reglas y hallazgos: [`docs/rules.md`](../rules.md).
 - Schemas: [`schemas/`](../../schemas) (generados desde el código; ver §1.13).
 - Ejemplo completo de fuentes desordenadas: [`examples/messy-source/`](../../examples/messy-source).
@@ -255,6 +257,14 @@ opcional aquí, en el cluster-template, en una capa y en un deployment. Si la
 fuente no lo dice, omite la clave: lo ausente se trata como `active` y
 `LIFE-001` no lo marca. Detalle: [`DATA_MODEL.md`](DATA_MODEL.md) §5.
 
+`artifacts:` también es opcional, en este mismo YAML. Declara CA,
+certificados, kubeconfig, tokens o licencias que caducan: solo metadatos
+(`id`, `kind`, `expires_on`, `rotation`, `location`, `used_by`). El PEM y
+el kubeconfig no se copian (`HYG-001`). Si la fuente no nombra el insumo,
+omite la lista. Si nombra el certificado y no da la fecha, declara el
+insumo, omite `expires_on` y abre un hueco. Formato, estados y `ART-001` /
+`ART-002`: [`DATA_MODEL.md`](DATA_MODEL.md) §5.1.
+
 `metallb.mode` (`L2` o `BGP`) no está en la lista de propiedades del schema y
 se acepta (claves extra). Lo lee el template `metallb-pools`. Solo si la
 fuente lo dice; si lo omites, el render anuncia en L2.
@@ -355,6 +365,8 @@ Sin `reason`, el override se ignora y aparece RULE-OVR-001. Catálogo de reglas:
 | `networking[].connected_to`, `bonds[].leaf_pc`, `oob.switch`, `hypervisor.device` | **aristas** del grafo Red; la VLAN de la arista colorea y agrupa «por VLAN» |
 | bond (`name`, `mode`, `members`, `leaf_pc`, `allowed_vlans`, `extra_host_vlans`, `mtu`), interfaz (`interface`, `parent`, `vlan`, `ip`, `mac`, `mtu`, `network`), OOB (`type`, `ip`, `switch`, `port`, `vlan`) | panel **Conexión** al hacer clic en una arista. Las VLANs se resuelven contra `topology.vlans`/`subnets` (nombre, CIDR, gateway). Las claves desconocidas salen en «otros atributos». |
 | `kind`, `template_ref`, `distro`, `version`, `nodes`, `values_overrides` | vista **Kubernetes** (grafo, Explorador, Diff values) |
+| `artifacts` del clúster | ficha **Insumos** (vigente / renovar / caducado); `ART-001` |
+| `components[].files` de `deployments/` | panel **YAML** del clúster y del componente; `ART-002` si la ruta no existe |
 | `template_name`, `charts[]`, values | Explorador de templates |
 | hallazgos (`isot validate`) | campana **Hallazgos**; resalta el nodo (`graph_id`); remediación sugerida |
 | `topology.gaps`, `undocumented_peers` | ficha del sitio |
@@ -635,8 +647,10 @@ ingesta sea idéntica.
    primero: los peers deben existir antes que los `connected_to`), luego los
    clústeres.
 2. Si la fuente describe capas, un modelo de despliegue, fabric, hardening,
-   evidencias o procedimientos, añádelos con el formato de
-   [`DATA_MODEL.md`](DATA_MODEL.md). Si no los describe, no crees el archivo.
+   evidencias, procedimientos, insumos que caducan o los YAML de cada
+   componente, añádelos con el formato de
+   [`DATA_MODEL.md`](DATA_MODEL.md) (§5.1 y §8.1 para `artifacts` y `files`).
+   Si no los describe, no crees el archivo ni inventes fechas de caducidad.
    `status`, `values_strategy`, `replace_keys` y `owner` solo si la fuente los
    dice.
 3. Claves en el orden de los ejemplos (§1.5, §1.6) y listas en el orden de la
@@ -786,9 +800,11 @@ Contexto:
 - Repositorio de datos destino: <RUTA_REPO_DATOS> (rama base: main).
 - Guía obligatoria: docs/llm/INGEST.md del repo de ISoT (léela entera antes de
   empezar; los schemas están en schemas/*.schema.json).
-- Bloques opcionales (layers.yaml, deployments/, fabric/, hardening/,
-  evidence/index.yaml, procedures/, values_strategy, status): docs/llm/DATA_MODEL.md.
-  No los crees si la fuente no los describe. Ejemplo: examples/three-layer-repo/.
+- Bloques opcionales (layers.yaml, deployments/, artifacts del clúster,
+  components[].files, fabric/, hardening/, evidence/index.yaml, procedures/,
+  values_strategy, status): docs/llm/DATA_MODEL.md.
+  No los crees si la fuente no los describe. No copies PEM ni kubeconfig.
+  Ejemplos: examples/three-layer-repo/ y examples/showcase-repo/.
 - Comandos: isot validate --repo <repo> --schemas --format json,
   isot index --repo <repo>, isot index --check --repo <repo>,
   isot xref --repo <repo>, isot drift --repo <repo>, isot deployments --repo <repo>,
@@ -804,7 +820,8 @@ Reglas duras:
 4. Procedencia de cada entidad en _ingest/provenance.yaml (source, file,
    locator, fields).
 5. Nunca copies secretos (passwords, hashes, claves, communities, tokens, PSK,
-   credenciales en URLs).
+   credenciales en URLs, PEM, kubeconfig). La caducidad de un certificado va
+   en `artifacts:` del YAML del clúster, no el archivo.
 6. rule_overrides solo con una reason que venga de una fuente o de mí.
 7. Cambios mínimos; no reescribas archivos que no cambian; no edites
    _*_index.json a mano; no trabajes en main.
@@ -839,10 +856,12 @@ Entrega final: URL del PR, resumen de cambios, huecos needs-human y conflictos
 - [ ] IPs con prefijo, VLANs enteras, interfaces normalizadas.
 - [ ] `oob.vlan` explícita; enlaces declarados en un extremo; peers existentes o anotados.
 - [ ] Clústeres: archivo = `cluster_name`; `nodes[]` existen con el mismo `cluster_ref`.
+- [ ] `artifacts:` solo si la fuente nombra el insumo; metadatos, sin PEM. `used_by` es un `components[].id` de ese clúster. Fecha ausente → hueco, no una fecha inventada ([DATA_MODEL.md](DATA_MODEL.md) §5.1).
+- [ ] `components[].files` solo con rutas de este repo que la fuente nombra; sin `.pem` / kubeconfig ([DATA_MODEL.md](DATA_MODEL.md) §8.1).
 - [ ] `services` (syslog, ntp, dns) y `cloned_from` solo si la fuente los da. Syslog no hereda de otro campo.
 - [ ] `values_strategy` / `replace_keys` solo si la fuente dice que el motor reemplaza; si no, omítelos (deep-merge). Con replace, repetir las claves hermanas de los defaults (`K8S-VAL-001`).
 - [ ] `status` y `owner` solo si la fuente los dice; si no, omitir la clave.
-- [ ] Capas, `deployments/`, `fabric/`, `hardening/`, `evidence/index.yaml` y `procedures/` solo si la fuente los describe ([`DATA_MODEL.md`](DATA_MODEL.md)). Huecos de esos archivos colgados de `site:` o `cluster:` con la ruta en `field`.
+- [ ] Capas, `deployments/`, `artifacts`, `files`, `fabric/`, `hardening/`, `evidence/index.yaml` y `procedures/` solo si la fuente los describe ([`DATA_MODEL.md`](DATA_MODEL.md)). Huecos de esos archivos colgados de `site:` o `cluster:` con la ruta en `field`.
 - [ ] Nada de backups, reportes, certificados ni kubeconfigs en git (`HYG-001`). `evidence/index.yaml` solo punteros.
 - [ ] Nada inventado; desconocidos y conflictos en `gaps.yaml` (conflictos con ≥2 candidatos y `needs-human`).
 - [ ] Procedencia para cada entidad creada o modificada.

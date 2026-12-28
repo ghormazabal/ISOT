@@ -34,6 +34,7 @@ from isot.helm import (
     strip_charts_payload,
 )
 from isot.indexer import index_path
+from isot.artifacts import read_repo_file
 from isot.ficha import cluster_ops, site_ficha
 from isot.links import diff_details, link_details, overlay_files, view_from_snapshot, view_from_tree
 from isot.inventory import (
@@ -1169,6 +1170,19 @@ def create_app(
         }
         payload.update(cluster_ops(base, site_id, name))
         return payload
+
+    @app.get("/api/file")
+    def repo_file(path: str = Query(...)) -> dict[str, Any]:
+        """Contenido de un YAML u otro archivo de configuración del repo. Solo lectura."""
+        base = resolved_root()
+        try:
+            return read_repo_file(base, path)
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"No existe {exc}") from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     def _template_payload(base: Path, path: Path, site_id: str, name: str) -> dict[str, Any]:
         rel = rel_path(path, base)

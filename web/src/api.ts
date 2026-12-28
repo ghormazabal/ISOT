@@ -16,6 +16,7 @@ import type {
   RefMeta,
   RefsPayload,
   SemanticDiff,
+  RepoFilePayload,
   SiteFicha,
   SiteIndexEntry,
   TemplateDetail,
@@ -137,6 +138,7 @@ export const api = {
     fetchJSON<ValuesDiff>(
       `/api/sites/${encodeURIComponent(site)}/clusters/${encodeURIComponent(name)}/values-diff`,
     ),
+  repoFile: (path: string) => fetchJSON<RepoFilePayload>(`/api/file?${new URLSearchParams({ path }).toString()}`),
   refs: (rev?: string) => {
     const params = rev ? `?rev=${encodeURIComponent(rev)}` : "";
     return fetchJSON<RefsPayload>(`/api/refs${params}`);

@@ -89,7 +89,7 @@ remediation:
 | K8S-CP-002 (mismo par de leafs) | `add_device` de un leaf (`device_kind: network`, rol de los leafs actuales) + `followup`: reconectar un control plane o hacer dual-home. El leaf nace sin servidores, con IP de gestión y loopback nuevas. |
 | K8S-CP-002 (mismo hypervisor), K8S-VER-*, K8S-NET-001, K8S-LB-001, K8S-NAD-001, K8S-NAD-002, K8S-TPL-001 | `open_entity` del clúster. |
 | K8S-CNI-001, K8S-VAL-001, K8S-KEEP-001, DRIFT-OBS-001 | `open_entity` con `target: values` (el arreglo vive en los values del clúster). |
-| DEP-001 … DEP-004, LIFE-001 | `open_entity` del clúster (o del sitio si el hallazgo no tiene clúster). El modelo y el `status` se editan en el YAML. |
+| DEP-001 … DEP-004, LIFE-001, ART-001, ART-002 | `open_entity` del clúster (o del sitio si el hallazgo no tiene clúster). El modelo, el `status` y los `artifacts` se editan en el YAML. |
 | XREF-001 | `open_entity` del sitio (o del clúster si la capa declara uno). La capa se corrige fuera de ISoT. |
 | FAB-001 … FAB-003, HARD-001, CLONE-001, EVI-001 | `open_entity` del sitio. El YAML (`fabric/`, `hardening/vars.yaml`, el grupo heredado, `evidence/index.yaml`) se edita en el repo de datos. |
 | HYG-001 | sin entidad de sitio: hay que sacar el archivo del índice de git. |
@@ -136,6 +136,8 @@ conserva al salir de Editar y al recargar.
 | DEP-002 | error | Ciclo de dependencias entre componentes (o entre fases) del modelo de despliegue: no hay orden de aplicación posible. | quita un `depends_on` o mueve el componente de fase |
 | DEP-003 | warning | Componente `helm`/`gitops` sin `version` fijada o con una que no fija nada (`latest`, `main`, `stable`…). | override o fija `version` |
 | DEP-004 | warning | Entrada externa que no existe (`inputs` sin declarar, archivo ausente, `ci-var` sin `name`) o precedencia ambigua (`precedence` repetida o sin declarar). | declara la entrada con su `path`/`name` y un `precedence` distinto |
+| ART-001 | warning | Un insumo de `artifacts:` del clúster (certificado, CA, kubeconfig, token, licencia) no declara `expires_on`, ya caducó, entra en `renew_before_days`, o el bloque es ilegible (`id`/`kind` inválido, fecha mal formada, id duplicado). | actualiza la fecha tras renovar; declara `expires_on` si falta; el PEM no se versiona |
+| ART-002 | warning | Un insumo cita `used_by` de un componente que no está en `deployments/` de ese clúster (o el clúster no tiene deployment), o `components[].files` apunta a un archivo que no existe en el repo. | alinea el id o la ruta; no inventes el componente |
 | LIFE-001 | warning | Higiene del ciclo de vida: `status: draft` con más de 90 días (fecha del último commit del archivo), `status: template` o `*-TEMPLATE.*` que nadie usa, `status: deprecated` todavía referenciado, o carpeta junto a las capas que `layers.yaml` no declara. | pasa el borrador a `active`, borra lo que no se usa, saca las referencias a lo deprecated o declara la carpeta |
 | FAB-001 | error | El fabric (`sites/<sitio>/fabric/`) declara un VNI duplicado o un YAML ilegible. | un VNI por mapeo, o corrige el archivo |
 | FAB-002 | error | Un mapeo VXLAN/VNI cita una VLAN que no está en la topología del sitio. | agrega la VLAN o corrige el mapeo |

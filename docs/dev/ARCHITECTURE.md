@@ -98,7 +98,8 @@ declarado (regla DRIFT-OBS-001). CLI `isot drift`, API `GET /api/renders/drift`.
 También opcional y de solo lectura. `deployments/<sitio|clúster>.yaml` declara
 los componentes de un despliegue (herramienta `helm`/`gitops`/`kubectl`/
 `ansible`, controlador dueño, versión fijada, entradas externas con su
-precedencia) y su orden: fases (`bootstrap`, `day-1`, `day-2`, `cutover`) con
+precedencia, `files` de configuración) y su orden: fases (`bootstrap`,
+`day-1`, `day-2`, `cutover`) con
 `depends_on`, resuelto con un orden topológico determinista que deja aparte
 los ciclos (reglas DEP-001 … DEP-004). El modelo entra además como capa
 `model` descubierta, así que XREF-001 cruza sus hostnames y grupos sin tocar
@@ -112,6 +113,18 @@ tolerante sin git—, plantillas sin usar, `deprecated` referenciado, carpetas d
 capas sin declarar). `isot/keep.py` encuentra los recursos con
 `helm.sh/resource-policy: keep` que quedan apagados en los values o en los
 manifiestos de una capa `k8s` o de la salida de renders (regla K8S-KEEP-001).
+
+### Insumos que caducan y YAML mapeados (`isot/artifacts.py`, `isot/rules/artifacts.py`)
+Opcional. El YAML del clúster puede declarar `artifacts:` (CA, certificado,
+kubeconfig, token, licencia): solo metadatos, nunca el PEM. `cluster_ops`
+calcula `days_left` y `state` (`ok` / `renew` / `expired` / `unknown`) y
+junta `config_files`: YAML del clúster, deployment, entradas, `files` y
+`source` de cada componente, template, values del release y fuentes de
+capa del mismo sitio/clúster. `ART-001` avisa caducidad o fecha ausente;
+`ART-002` avisa `used_by` o ruta de `files` rota. `GET /api/file?path=`
+lee configuración de texto y rechaza material criptográfico y kubeconfig
+(`read_repo_file`). `_artifacts_index.json` no es esta lista: indexa
+renders e `_ingest/`.
 
 ### Fabric, hardening, higiene y procedimientos
 Opcional. `sites/<sitio>/fabric/` modela ASN por rol, VLAN→VNI, peers BGP y
@@ -189,8 +202,9 @@ Kubernetes, Renders, Editar) y el control único `CompareControl` (base →
 head, estado en `?base=&head=` vía `compare.ts`, compartido por grafo,
 listas, detalle, Archivos, hallazgos y Renders), los paneles redimensionables
 (`Splitter`), el panel de hallazgos, el detalle (ficha de sitio y de
-clúster: servicios, VIPs, VLAN, despliegue; al elegir un clúster el grafo
-muestra los componentes YAML) y el tema claro/oscuro. La lógica pura vive en
+clúster: servicios, VIPs, VLAN, despliegue, insumos que caducan y YAML de
+configuración; al elegir un clúster el grafo muestra los componentes YAML)
+y el tema claro/oscuro. La lógica pura vive en
 módulos `*.ts` sin React (testeados con `node --test`); los componentes en
 `components/`. Todas las llamadas pasan por `api.ts`/`rendersApi.ts`, que
 añaden el prefijo `/api/repos/{id}`.

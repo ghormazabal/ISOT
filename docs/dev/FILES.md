@@ -30,7 +30,8 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `schemas.py` | JSON Schema del repo de datos generados desde el código; validación de documentos | `build_schemas`, `write_schemas`, `check_schemas`, `repo_documents`, `validate_document`, `main` |
 | `render_schemas.py` | Schemas del contexto de render, `template.yaml` y `renders.yaml` | `render_context_schema`, `render_template_schema`, `renders_config_schema`, `render_schemas` |
 | `renders.py` | Motor de renders: filtros, sandbox, contexto, templates, instancias, carpeta destino (mismo repo), diff, apply | `make_env`, `redact`, `scan_secrets`, `ContextBuilder`, `TemplateDef`, `parse_template`, `list_templates`, `find_template`, `load_render_config`, `check_target_path`, `target_folder`, `render_template`, `RenderService`, `diff_files`, `file_diffs` |
-| `ficha.py` | Ficha de sitio y extras de clúster (servicios, VIPs, hosts por VLAN, despliegue, observado) | `site_ficha`, `cluster_ops`, `cluster_vips` |
+| `ficha.py` | Ficha de sitio y extras de clúster (servicios, VIPs, hosts por VLAN, despliegue, observado, insumos, YAML) | `site_ficha`, `cluster_ops`, `cluster_vips` |
+| `artifacts.py` | Insumos que caducan (`artifacts:` del clúster) y archivos de configuración mapeados | `parse_artifacts`, `cluster_config_files`, `read_repo_file` |
 | `web.py` | App FastAPI: índices, grafos, detalle, values, refs/diff, hallazgos, wizards, multi-repo, estáticos | `create_app`, `RepoRegistry`, `RepoPrefixMiddleware`, `graph_from_index`, `kubernetes_graph`, `global_sites_graph`, `main` |
 | `web_renders.py` | Rutas `/api/renders/*` (lectura siempre; `…/preview` + `…/write` con edición, guardan en el working tree) | `register`, `validate_renders_text` |
 | `worktree.py` | Guardar vs Commit: escribir en el working tree con token de concurrencia y rutas protegidas, `git status` por área, diff, descartar y commit en `wizard/…` con índice regenerado | `save_files`, `check_paths`, `plan_token`, `summary`, `status_entries`, `file_diff`, `pending_info`, `snapshot`, `restore`, `discard`, `commit`, `WorktreeError`, `ConflictError` |
@@ -69,6 +70,7 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `k8s.py` | Reglas K8S-* (CP, CIDRs, MetalLB, MTU, NAD, EOL, skew, charts, values `replace`, `resource-policy: keep`) | `rule_cp_count`, `rule_cidrs`, `rule_metallb`, `rule_nad`, `rule_k8s_eol`, `rule_values_replace`, `rule_resource_policy_keep`, `_cluster_values` |
 | `layers.py` | XREF-001 (capas vs inventario) y DRIFT-OBS-001 (declarado vs observado) | `rule_xref`, `rule_observed_drift`, `layers_config` |
 | `deployments.py` | DEP-001 … DEP-004: referencias rotas, ciclos, versiones sin fijar y entradas externas del modelo de despliegue | `rule_deployment_refs`, `rule_deployment_cycles`, `rule_deployment_versions`, `rule_deployment_inputs` |
+| `artifacts.py` | ART-001 … ART-002: caducidad de insumos y YAML/`used_by` rotos | `rule_artifact_expiry`, `rule_artifact_refs` |
 | `lifecycle.py` | LIFE-001: higiene del `status` (borradores viejos, plantillas sin usar, `deprecated` en uso, carpetas de capas sin declarar) | `rule_lifecycle` |
 | `fabric.py` | FAB-001 … FAB-003: VNI duplicado, VLAN ausente, ASN fuera del rango privado | `rule_fabric_vni`, `rule_fabric_vlan`, `rule_fabric_asn` |
 | `hardening.py` | HARD-001: syslog/NTP de hardening contra `topology.services` | `rule_hardening` |
@@ -102,7 +104,7 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `src/compare.ts` | Comparar universal: `local`, validación de refs, URL `?base=&head=`, por defecto, ⇄, escritura | `LOCAL_REF`, `normalizeRef`, `compareFromUrl`, `withCompareParams`, `defaultCompare`, `swapRefs`, `headIsWritable` |
 | `src/resize.ts` | Paneles redimensionables (lógica pura) | `PanelSpec`, `clampSize`, `appPanelSpecs`, `loadLayout` |
 | `src/wizardDraft.ts` | Borrador del wizard en sessionStorage | `loadSession`, `saveSession`, `applyEditToggle` |
-| `src/ficha.ts` | Ficha de sitio/clúster: VIP → VLAN → hosts, servicios y orden por fase | `vipSubnetLabel`, `hostsOnVlan`, `componentsByPhase`, `serviceEntries` |
+| `src/ficha.ts` | Ficha de sitio/clúster: VIP → VLAN → hosts, servicios, insumos y YAML mapeados | `vipSubnetLabel`, `hostsOnVlan`, `componentsByPhase`, `serviceEntries`, `artifactStateLabel`, `configFilesFor` |
 | `src/deployGraph.ts` | Grafo del estado deseado del clúster (componentes o charts) | `clusterDeployGraph`, `findDeployComponent` |
 | `src/yamlDump.ts` | YAML de bloque para el panel Detalle del componente | `toYaml`, `componentDetailYaml` |
 | `src/theme.ts` | Tema claro/oscuro: preferencia en localStorage o la del sistema | `loadTheme`, `applyTheme`, `toggleTheme`, `cssVar` |
@@ -150,6 +152,7 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `schemas/` | JSON Schema generados (`isot schemas --write`); `render-*.schema.json`, `renders.schema.json`, `layers.schema.json`, `deployments.schema.json`, `fabric.schema.json`, `hardening.schema.json`, `evidence.schema.json`, `procedures.schema.json` |
 | `examples/demo-repo/` | Inventario ficticio (base de `isot demo` y de los tests), con `renders.yaml`, `manifest-templates/chrony-conf` y `deployments/site1-apps.yaml` |
 | `examples/three-layer-repo/` | Ejemplo ficticio de tres capas (sitio `lab1`): fabric, overlay, hardening, observado y hallazgos dejados a propósito. El validador sale 0 |
+| `examples/showcase-repo/` | Dos sitios ficticios (`core1`, `edge2`) con capas, despliegue, `artifacts:` y `files` de cada componente |
 | `examples/messy-source/` | Ejemplo de ingesta: `source/` desordenado → `expected-repo/` |
 | `scripts/serve.sh` | Instala, construye el frontend y sirve en 127.0.0.1:8000 (`--edit`, `--config`, `--repo`) |
 | `scripts/dev.sh` | API :8000 + Vite :5173 con recarga |
@@ -158,4 +161,4 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `.github/workflows/ci.yml` | CI de este repo: validator/indexer/schemas/ingest sobre los ejemplos, leakcheck, pytest, npm test/build |
 | `.github/workflows/validate-data-repo.yml` | Workflow reutilizable para repos de datos (solo `contents: read`) |
 | `.github/actions/validate/` | Acción compuesta equivalente |
-| `docs/` | `rules.md`, `renders/GUIDE.md`, `llm/INGEST.md`, `llm/RENDERS.md`, `dev/`, `images/` (capturas del README) |
+| `docs/` | `rules.md`, `renders/GUIDE.md`, `llm/INGEST.md`, `llm/DATA_MODEL.md`, `llm/RENDERS.md`, `dev/`, `images/` (capturas del README) |

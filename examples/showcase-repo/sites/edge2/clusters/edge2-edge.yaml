@@ -41,3 +41,24 @@ values_overrides:
 - release: edge
   values_inline:
     replicas: 1
+artifacts:
+- id: edge-api-cert
+  kind: certificate
+  subject: CN=kube-apiserver
+  issuer: CN=rke2-server-ca
+  expires_on: "2027-10-01"
+  renew_before_days: 30
+  rotation: rke2
+  location: /var/lib/rancher/rke2/server/tls/serving-kube-apiserver.crt
+  used_by:
+  - baseline
+  description: Certificado del API del clúster edge.
+- id: edge-kubeconfig
+  kind: kubeconfig
+  expires_on: "2027-10-01"
+  renew_before_days: 30
+  rotation: external
+  location: vault:secret/edge2-edge/kubeconfig
+  used_by:
+  - accept
+  description: kubeconfig de aceptación; no se versiona.
