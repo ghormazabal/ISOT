@@ -1,13 +1,20 @@
 import type {
   ClusterDetail,
+  DeploymentFicha,
   DeviceDetail,
   DiffEntity,
+  ProcedureFicha,
   Selection,
+  SiteFicha,
   SiteIndexEntry,
+  SiteVip,
   TemplateDetail,
+  ValuesDiff,
 } from "../types";
 import type { ReactNode } from "react";
 
+import { componentsByPhase, dashList, hostsOnVlan, serviceEntries, vipSubnetLabel } from "../ficha";
+import { findDeployComponent } from "../deployGraph";
 import { formatValue } from "./ValuesTree";
 
 type Props = {
@@ -16,14 +23,21 @@ type Props = {
   device: DeviceDetail | null;
   cluster: ClusterDetail | null;
   template: TemplateDetail | null;
+  valuesDiff?: ValuesDiff | null;
+  componentId?: string | null;
+  ficha?: SiteFicha | null;
+  focusVlan?: number | null;
   loading: boolean;
   error: string | null;
   onOpenDevice: (site: string, hostname: string) => void;
   onOpenCluster: (site: string, name: string) => void;
   onOpenTemplate: (site: string, name: string) => void;
   onOpenSite: (id: string) => void;
+  onFocusVlan?: (vlan: number | null) => void;
   onShowExplorer?: () => void;
   onShowDiff?: () => void;
+  onShowRelease?: (release: string, cluster?: string | null) => void;
+  onSelectComponent?: (id: string | null) => void;
   diffEntity?: DiffEntity | null;
   onSelectDiffEntity?: (id: string) => void;
   /** Abre el diff del archivo YAML de la entidad (pestaña Archivos de Comparar). */
@@ -50,14 +64,21 @@ export function DetailPanel({
   device,
   cluster,
   template,
+  valuesDiff = null,
+  componentId = null,
+  ficha = null,
+  focusVlan = null,
   loading,
   error,
   onOpenDevice,
   onOpenCluster,
   onOpenTemplate,
   onOpenSite,
+  onFocusVlan,
   onShowExplorer,
   onShowDiff,
+  onShowRelease,
+  onSelectComponent,
   diffEntity = null,
   onShowFileDiff,
   onSelectDiffEntity,
@@ -82,7 +103,18 @@ export function DetailPanel({
         </p>
       ) : null}
       {diffEntity ? <DiffEntityBody entity={diffEntity} onSelectChild={onSelectDiffEntity} onShowFile={onShowFileDiff} /> : null}
-      {!diffEntity && selectedSite ? <SiteBody site={selectedSite} onOpenSite={onOpenSite} /> : null}
+      {!diffEntity && selectedSite ? (
+        <SiteBody
+          site={selectedSite}
+          ficha={ficha}
+          focusVlan={focusVlan}
+          onOpenSite={onOpenSite}
+          onOpenCluster={onOpenCluster}
+          onOpenDevice={onOpenDevice}
+          onFocusVlan={onFocusVlan}
+          onShowRelease={onShowRelease}
+        />
+      ) : null}
       {!diffEntity && selection?.type === "device" && device ? (
         <DeviceBody
           device={device}
@@ -90,12 +122,30 @@ export function DetailPanel({
           onOpenCluster={onOpenCluster}
         />
       ) : null}
-      {!diffEntity && selection?.type === "cluster" && cluster ? (
+      {!diffEntity && selection?.type === "cluster" && cluster && componentId ? (
+        <ComponentBody
+          cluster={cluster}
+          componentId={componentId}
+          charts={template?.charts ?? []}
+          valuesDiff={valuesDiff}
+          onOpenDevice={onOpenDevice}
+          onShowDiff={onShowDiff}
+          onShowRelease={onShowRelease}
+          onClear={() => onSelectComponent?.(null)}
+        />
+      ) : null}
+      {!diffEntity && selection?.type === "cluster" && cluster && !componentId ? (
         <ClusterBody
           cluster={cluster}
+          ficha={ficha}
+          focusVlan={focusVlan}
           onOpenDevice={onOpenDevice}
           onOpenTemplate={onOpenTemplate}
+          onOpenSite={onOpenSite}
+          onFocusVlan={onFocusVlan}
           onShowDiff={onShowDiff}
+          onShowRelease={onShowRelease}
+          onSelectComponent={onSelectComponent}
         />
       ) : null}
       {!diffEntity && selection?.type === "template" && template ? (
@@ -107,7 +157,27 @@ export function DetailPanel({
   );
 }
 
-function SiteBody({ site, onOpenSite }: { site: SiteIndexEntry; onOpenSite: (id: string) => void }) {
+function SiteBody({
+  site,
+  ficha,
+  focusVlan,
+  onOpenSite,
+  onOpenCluster,
+  onOpenDevice,
+  onFocusVlan,
+  onShowRelease,
+}: {
+  site: SiteIndexEntry;
+  ficha: SiteFicha | null;
+  focusVlan: number | null;
+  onOpenSite: (id: string) => void;
+  onOpenCluster: (site: string, name: string) => void;
+  onOpenDevice: (site: string, hostname: string) => void;
+  onFocusVlan?: (vlan: number | null) => void;
+  onShowRelease?: (release: string, cluster?: string | null) => void;
+}) {
+  const services = serviceEntries(ficha?.services);
+  const focusedHosts = hostsOnVlan(ficha, focusVlan);
   return (
     <div>
       <h1>{site.name}</h1>
@@ -129,8 +199,107 @@ function SiteBody({ site, onOpenSite }: { site: SiteIndexEntry; onOpenSite: (id:
           <dt>Espacios</dt>
           <dd>{site.address_spaces.length ? site.address_spaces.join(", ") : "—"}</dd>
         </div>
+        {ficha?.hardening ? (
+          <div>
+            <dt>Hardening</dt>
+            <dd>{ficha.hardening.mode || "—"}</dd>
+          </div>
+        ) : null}
       </dl>
       <p>{site.description || "—"}</p>
+      {services.length > 0 ? (
+        <>
+          <h3>Servicios</h3>
+          <dl className="facts">
+            {services.map((item) => (
+              <div key={item.key}>
+                <dt>{item.key}</dt>
+                <dd className="mono">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      ) : null}
+      {ficha?.clusters.length ? (
+        <>
+          <h3>Clústeres</h3>
+          <ul className="member-list">
+            {ficha.clusters.map((cluster) => (
+              <li key={cluster.name}>
+                <button type="button" className="text-link" onClick={() => onOpenCluster(site.id, cluster.name)}>
+                  {cluster.name}
+                </button>
+                <span className="muted">
+                  {" "}
+                  · {cluster.kind || "—"}
+                  {cluster.status ? ` · ${cluster.status}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <VipTable
+        vips={ficha?.vips ?? []}
+        onOpenCluster={(name) => onOpenCluster(site.id, name)}
+        onFocusVlan={onFocusVlan}
+      />
+      <SubnetTable
+        subnets={ficha?.subnets ?? []}
+        focusVlan={focusVlan}
+        onFocusVlan={onFocusVlan}
+      />
+      {focusVlan != null ? (
+        <>
+          <h3>Hosts en VLAN {focusVlan}</h3>
+          {focusedHosts.length === 0 ? (
+            <p className="muted">ningún host declara IP en esta VLAN</p>
+          ) : (
+            <ul className="member-list">
+              {focusedHosts.map((host) => (
+                <li key={`${host.hostname}-${host.interface}-${host.ip}`}>
+                  <button type="button" className="text-link" onClick={() => onOpenDevice(site.id, host.hostname)}>
+                    {host.hostname}
+                  </button>
+                  <span className="mono muted">
+                    {" "}
+                    · {host.interface} · {host.ip}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : null}
+      {ficha?.fabric ? (
+        <>
+          <h3>Fabric</h3>
+          <p className="muted">
+            ASN {ficha.fabric.asn ? Object.entries(ficha.fabric.asn).map(([role, asn]) => `${role} ${asn}`).join(" · ") : "—"}
+          </p>
+          <p className="muted">
+            VXLAN {ficha.fabric.vxlan?.length ?? 0} · peers {ficha.fabric.peers?.length ?? 0} · NTP {dashList(ficha.fabric.ntp)}
+          </p>
+        </>
+      ) : null}
+      <DeploymentBlocks
+        deployments={ficha?.deployments ?? []}
+        procedures={ficha?.procedures ?? []}
+        onOpenCluster={(name) => onOpenCluster(site.id, name)}
+        onShowRelease={onShowRelease}
+        onOpenDevice={(hostname) => onOpenDevice(site.id, hostname)}
+      />
+      <EvidenceList runs={ficha?.evidence ?? []} />
+      {ficha?.gaps.length ? (
+        <>
+          <h3>Huecos</h3>
+          <ul className="member-list">
+            {ficha.gaps.map((gap) => (
+              <li key={gap}>{gap}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       <h3>Enlaces entre sitios</h3>
       {site.inter_site_links.length === 0 ? (
         <p className="muted">ninguno documentado</p>
@@ -246,16 +415,171 @@ function DeviceBody({
   );
 }
 
-function ClusterBody({
+function ComponentBody({
   cluster,
+  componentId,
+  charts,
+  valuesDiff,
   onOpenDevice,
-  onOpenTemplate,
   onShowDiff,
+  onShowRelease,
+  onClear,
 }: {
   cluster: ClusterDetail;
+  componentId: string;
+  charts: TemplateDetail["charts"];
+  valuesDiff: ValuesDiff | null;
+  onOpenDevice: (site: string, hostname: string) => void;
+  onShowDiff?: () => void;
+  onShowRelease?: (release: string, cluster?: string | null) => void;
+  onClear?: () => void;
+}) {
+  const component = findDeployComponent(cluster, componentId, charts ?? []);
+  if (!component) {
+    return (
+      <div>
+        <h1>{componentId}</h1>
+        <p className="muted">Ese componente no está en el YAML de despliegue ni en los charts del template.</p>
+      </div>
+    );
+  }
+  const release = component.release
+    ? valuesDiff?.releases.find((item) => item.release === component.release) ?? null
+    : null;
+  const changed = (release?.entries ?? []).filter((entry) => entry.status !== "inherited");
+  return (
+    <div>
+      <h1>{component.id}</h1>
+      <p className="mono muted">{cluster.deployment?.path ?? cluster.template_path ?? cluster.path}</p>
+      <p className="muted">Estado deseado declarado en YAML. Cambiar el archivo cambia lo que ISoT muestra.</p>
+      {onClear ? (
+        <p>
+          <button type="button" className="text-link" onClick={onClear}>
+            Volver al clúster {cluster.name}
+          </button>
+        </p>
+      ) : null}
+      <dl className="facts">
+        <div>
+          <dt>Herramienta</dt>
+          <dd>{dash(component.tool)}</dd>
+        </div>
+        <div>
+          <dt>Fase</dt>
+          <dd>{dash(component.phase)}</dd>
+        </div>
+        <div>
+          <dt>Dueño</dt>
+          <dd>{dash(component.owner)}</dd>
+        </div>
+        <div>
+          <dt>Versión</dt>
+          <dd className="mono">{dash(component.version)}</dd>
+        </div>
+        <div>
+          <dt>Release</dt>
+          <dd className="mono">{dash(component.release)}</dd>
+        </div>
+        <div>
+          <dt>Namespace</dt>
+          <dd className="mono">{dash(component.namespace)}</dd>
+        </div>
+      </dl>
+      {component.description ? <p>{component.description}</p> : null}
+      {component.depends_on.length ? (
+        <>
+          <h3>Depende de</h3>
+          <p className="mono">{component.depends_on.join(", ")}</p>
+        </>
+      ) : null}
+      {component.hosts.length ? (
+        <>
+          <h3>Hosts</h3>
+          <p>
+            {component.hosts.map((hostname, index) => (
+              <span key={hostname}>
+                {index > 0 ? ", " : null}
+                <button type="button" className="text-link" onClick={() => onOpenDevice(cluster.site, hostname)}>
+                  {hostname}
+                </button>
+              </span>
+            ))}
+          </p>
+        </>
+      ) : null}
+      {component.groups?.length ? (
+        <>
+          <h3>Grupos</h3>
+          <p className="mono">{component.groups.join(", ")}</p>
+        </>
+      ) : null}
+      {component.inputs?.length ? (
+        <>
+          <h3>Entradas</h3>
+          <p className="mono">{component.inputs.join(", ")}</p>
+        </>
+      ) : null}
+      {release ? (
+        <>
+          <h3>Values efectivos · {release.release}</h3>
+          <p className="muted">
+            chart {release.chart}
+            {release.version ? ` · ${release.version}` : ""}
+            {release.values_path ? ` · ${release.values_path}` : ""}
+          </p>
+          {changed.length ? (
+            <ul className="member-list">
+              {changed.map((entry) => (
+                <li key={entry.path}>
+                  <span className="mono">{entry.path}</span>
+                  <span className="muted"> · {entry.status} · </span>
+                  <span className="mono">{formatValue(entry.effective)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">sin overrides: el clúster hereda el template</p>
+          )}
+          <p>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => (onShowRelease ? onShowRelease(release.release, cluster.name) : onShowDiff?.())}
+            >
+              Ver diferencias de values vs template
+            </button>
+          </p>
+        </>
+      ) : component.release ? (
+        <p className="muted">release {component.release}: values aún no cargados</p>
+      ) : null}
+      <p className="muted">Los YAML vinculados están debajo del grafo.</p>
+    </div>
+  );
+}
+
+function ClusterBody({
+  cluster,
+  ficha,
+  focusVlan,
+  onOpenDevice,
+  onOpenTemplate,
+  onOpenSite,
+  onFocusVlan,
+  onShowDiff,
+  onShowRelease,
+  onSelectComponent,
+}: {
+  cluster: ClusterDetail;
+  ficha: SiteFicha | null;
+  focusVlan: number | null;
   onOpenDevice: (site: string, hostname: string) => void;
   onOpenTemplate: (site: string, name: string) => void;
+  onOpenSite: (id: string) => void;
+  onFocusVlan?: (vlan: number | null) => void;
   onShowDiff?: () => void;
+  onShowRelease?: (release: string, cluster?: string | null) => void;
+  onSelectComponent?: (id: string | null) => void;
 }) {
   const data = cluster.data;
   const templateRef = data.template_ref ? String(data.template_ref) : "";
@@ -318,6 +642,10 @@ function ClusterBody({
           <dt>svc CIDR</dt>
           <dd className="mono">{dash(data.service_cidr)}</dd>
         </div>
+        <div>
+          <dt>Estado</dt>
+          <dd>{dash(cluster.status ?? data.status)}</dd>
+        </div>
       </dl>
       {byRole.size > 0 ? (
         <>
@@ -362,7 +690,13 @@ function ClusterBody({
         <ul className="member-list">
           {(data.values_overrides as Array<Record<string, unknown>>).map((item) => (
             <li key={String(item.release)}>
-              <span className="mono">{String(item.release)}</span>
+              {onShowRelease ? (
+                <button type="button" className="text-link" onClick={() => onShowRelease(String(item.release), cluster.name)}>
+                  {String(item.release)}
+                </button>
+              ) : (
+                <span className="mono">{String(item.release)}</span>
+              )}
               <span className="muted"> · values_inline</span>
             </li>
           ))}
@@ -375,16 +709,31 @@ function ClusterBody({
         <p className="muted">{dash(data.nads_note) === "—" ? "ninguno documentado" : dash(data.nads_note)}</p>
       ) : (
         <ul className="member-list">
-          {nads.map((nad) => (
-            <li key={`${nad.namespace}/${nad.name}`}>
-              <span className="mono">
-                {String(nad.namespace)}/{String(nad.name)}
-              </span>{" "}
-              <span className="muted">
-                vlan {dash(nad.vlan)} · {dash(nad.subnet)}
-              </span>
-            </li>
-          ))}
+          {nads.map((nad) => {
+            const vlan = typeof nad.vlan === "number" ? nad.vlan : Number(nad.vlan);
+            return (
+              <li key={`${nad.namespace}/${nad.name}`}>
+                <span className="mono">
+                  {String(nad.namespace)}/{String(nad.name)}
+                </span>{" "}
+                {Number.isFinite(vlan) ? (
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => {
+                      onFocusVlan?.(vlan);
+                      onOpenSite(cluster.site);
+                    }}
+                  >
+                    vlan {vlan}
+                  </button>
+                ) : (
+                  <span className="muted">vlan {dash(nad.vlan)}</span>
+                )}
+                <span className="muted"> · {dash(nad.subnet)}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
       <h3>MetalLB</h3>
@@ -401,7 +750,263 @@ function ClusterBody({
           ))}
         </ul>
       )}
+      <VipTable
+        vips={(cluster.vips ?? []).map((vip) => ({ ...vip, cluster: cluster.name }))}
+        onOpenCluster={() => undefined}
+        onFocusVlan={(vlan) => {
+          onFocusVlan?.(vlan);
+          if (vlan != null) onOpenSite(cluster.site);
+        }}
+      />
+      {cluster.registries ? (
+        <>
+          <h3>Registries</h3>
+          <p className="mono muted">{Object.keys((cluster.registries.mirrors as Record<string, unknown>) || cluster.registries).join(", ") || "declarados"}</p>
+        </>
+      ) : null}
+      <DeploymentBlocks
+        deployments={cluster.deployment ? [cluster.deployment] : []}
+        procedures={cluster.procedures ?? []}
+        onOpenCluster={() => undefined}
+        onShowRelease={(release) => onShowRelease?.(release, cluster.name)}
+        onOpenDevice={(hostname) => onOpenDevice(cluster.site, hostname)}
+        onSelectComponent={onSelectComponent}
+      />
+      {(cluster.observed ?? []).length > 0 ? (
+        <>
+          <h3>Observado</h3>
+          <ul className="member-list">
+            {(cluster.observed ?? []).map((item) => (
+              <li key={String(item.id || item.path || item.release)}>
+                <span className="mono">{item.release || item.id || "captura"}</span>
+                {item.error ? <span className="muted"> · {item.error}</span> : null}
+                {(item.differences ?? []).length === 0 && !item.error ? <span className="muted"> · coincide</span> : null}
+                {(item.differences ?? []).map((diff) => (
+                  <div key={diff.path} className="mono muted">
+                    {diff.path}: {formatValue(diff.declared)} → {formatValue(diff.observed)}
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {focusVlan != null ? (
+        <p className="muted">VLAN {focusVlan}: {hostsOnVlan(ficha, focusVlan).length} host(s) con IP</p>
+      ) : null}
     </div>
+  );
+}
+
+function VipTable({
+  vips,
+  onOpenCluster,
+  onFocusVlan,
+}: {
+  vips: SiteVip[];
+  onOpenCluster: (name: string) => void;
+  onFocusVlan?: (vlan: number | null) => void;
+}) {
+  if (vips.length === 0) return null;
+  return (
+    <>
+      <h3>VIPs</h3>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>IP</th>
+              <th>Dónde</th>
+            </tr>
+          </thead>
+          <tbody>
+            {vips.map((vip) => (
+              <tr key={`${vip.cluster}-${vip.name}-${vip.ip}`}>
+                <td>
+                  <button type="button" className="text-link" onClick={() => onOpenCluster(vip.cluster)}>
+                    {vip.cluster}/{vip.name}
+                  </button>
+                </td>
+                <td className="mono">{vip.ip}</td>
+                <td>
+                  {vip.vlan != null ? (
+                    <button type="button" className="text-link" onClick={() => onFocusVlan?.(vip.vlan)}>
+                      {vipSubnetLabel(vip)}
+                    </button>
+                  ) : (
+                    <span className="muted">{vipSubnetLabel(vip)}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function SubnetTable({
+  subnets,
+  focusVlan,
+  onFocusVlan,
+}: {
+  subnets: SiteFicha["subnets"];
+  focusVlan: number | null;
+  onFocusVlan?: (vlan: number | null) => void;
+}) {
+  if (subnets.length === 0) return null;
+  return (
+    <>
+      <h3>Subredes</h3>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>CIDR</th>
+              <th>VLAN</th>
+            </tr>
+          </thead>
+          <tbody>
+            {subnets.map((subnet) => (
+              <tr key={subnet.name} className={focusVlan != null && subnet.vlan === focusVlan ? "is-focus" : undefined}>
+                <td>{subnet.name}</td>
+                <td className="mono">{subnet.cidr || "—"}</td>
+                <td>
+                  {subnet.vlan != null ? (
+                    <button type="button" className="text-link" onClick={() => onFocusVlan?.(subnet.vlan === focusVlan ? null : subnet.vlan)}>
+                      {subnet.vlan}
+                    </button>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function DeploymentBlocks({
+  deployments,
+  procedures,
+  onOpenCluster,
+  onShowRelease,
+  onOpenDevice,
+  onSelectComponent,
+}: {
+  deployments: DeploymentFicha[];
+  procedures: ProcedureFicha[];
+  onOpenCluster: (name: string) => void;
+  onShowRelease?: (release: string, cluster?: string | null) => void;
+  onOpenDevice?: (hostname: string) => void;
+  onSelectComponent?: (id: string | null) => void;
+}) {
+  if (deployments.length === 0 && procedures.length === 0) return null;
+  return (
+    <>
+      {deployments.map((deployment) => (
+        <div key={deployment.id}>
+          <h3>Despliegue {deployment.id}</h3>
+          {deployment.cluster ? (
+            <p>
+              <button type="button" className="text-link" onClick={() => onOpenCluster(deployment.cluster as string)}>
+                {deployment.cluster}
+              </button>
+              {deployment.status ? <span className="muted"> · {deployment.status}</span> : null}
+            </p>
+          ) : null}
+          {componentsByPhase(deployment).map((group) => (
+            <div key={`${deployment.id}-${group.phase}`}>
+              <p className="muted">{group.phase}</p>
+              <ul className="member-list">
+                {group.rows.map((row) => (
+                  <li key={row.id}>
+                    {onSelectComponent ? (
+                      <button type="button" className="text-link mono" onClick={() => onSelectComponent(row.id)}>
+                        {row.id}
+                      </button>
+                    ) : (
+                      <span className="mono">{row.id}</span>
+                    )}
+                    <span className="muted">
+                      {" "}
+                      · {row.tool}
+                      {row.version ? ` · ${row.version}` : ""}
+                    </span>
+                    {row.release && onShowRelease ? (
+                      <>
+                        {" "}
+                        <button type="button" className="text-link" onClick={() => onShowRelease(row.release as string, deployment.cluster)}>
+                          {row.release}
+                        </button>
+                      </>
+                    ) : null}
+                    {row.hosts?.length && onOpenDevice
+                      ? row.hosts.map((hostname) => (
+                          <span key={hostname}>
+                            {" "}
+                            <button type="button" className="text-link" onClick={() => onOpenDevice(hostname)}>
+                              {hostname}
+                            </button>
+                          </span>
+                        ))
+                      : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
+      {procedures.length > 0 ? (
+        <>
+          <h3>Procedimientos</h3>
+          <ul className="member-list">
+            {procedures.map((item) => (
+              <li key={item.id}>
+                <span className="mono">{item.id}</span>
+                <span className="muted">
+                  {item.phase ? ` · ${item.phase}` : ""}
+                  {item.cluster ? ` · ${item.cluster}` : ""}
+                </span>
+                {item.steps.map((step) => (
+                  <div key={step.id} className="muted">
+                    {step.title}
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function EvidenceList({ runs }: { runs: SiteFicha["evidence"] }) {
+  if (runs.length === 0) return null;
+  return (
+    <>
+      <h3>Evidencias</h3>
+      <ul className="member-list">
+        {runs.map((run) => (
+          <li key={run.id}>
+            <span className="mono">{run.date}</span>
+            <span className="muted">
+              {" "}
+              · {run.tool} · {run.result}
+            </span>
+            <div className="mono muted">{run.report}</div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

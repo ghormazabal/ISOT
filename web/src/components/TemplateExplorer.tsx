@@ -15,6 +15,8 @@ import { ValuesTree, valuesToTree } from "./ValuesTree";
 import { RefitOnResize } from "./RefitOnResize";
 import { Splitter, usePanelSize } from "./Splitter";
 import { clampSize, explorerPanelSpecs } from "../resize";
+import { cssVar } from "../theme";
+import { useTheme } from "./ThemeToggle";
 
 type Props = {
   template: TemplateDetail;
@@ -32,6 +34,7 @@ const SECTION_LABEL: Record<SectionId, string> = {
 };
 
 export function TemplateExplorer({ template, onOpenCluster }: Props) {
+  useTheme();
   const data = template.data;
   const charts = template.charts ?? [];
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -182,7 +185,7 @@ export function TemplateExplorer({ template, onOpenCluster }: Props) {
           elementsSelectable
           proOptions={{ hideAttribution: true }}
         >
-          <Background gap={18} color="#24303a" />
+          <Background gap={18} color={cssVar("--line", "#2c3640")} />
           <Controls showInteractive={false} />
           <RefitOnResize />
         </ReactFlow>
@@ -507,8 +510,8 @@ function buildExplorerGraph(templateName: string, charts: ChartMeta[], active: s
 
 function nodeStyle(color: string): CSSProperties {
   return {
-    background: "#1d242c",
-    color: "#e4eaee",
+    background: "var(--panel-2)",
+    color: "var(--text)",
     border: `1px solid ${color}`,
     borderRadius: 6,
     padding: 8,

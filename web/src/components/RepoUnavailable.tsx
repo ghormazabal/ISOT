@@ -1,5 +1,6 @@
 import type { ConfigInfo } from "../types";
 import { RepoSwitcher } from "./RepoSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 
 type Info = Extract<ConfigInfo, { configured: true }>;
 
@@ -20,6 +21,7 @@ export function RepoUnavailable({ info, checking, onSwitch, onRetry }: Props) {
         <div className="repo-unavailable-head">
           <p className="brand">{info.ui.title || "ISoT"}</p>
           <RepoSwitcher current={repo} repos={info.repos} activeId={info.active_repo} onSelect={onSwitch} />
+          <ThemeToggle />
         </div>
         <h1>El repositorio «{repo.name}» no está disponible</h1>
         <p className="onboarding-error" id="repo-unavailable-error">

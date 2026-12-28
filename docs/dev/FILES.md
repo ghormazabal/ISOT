@@ -30,6 +30,7 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `schemas.py` | JSON Schema del repo de datos generados desde el código; validación de documentos | `build_schemas`, `write_schemas`, `check_schemas`, `repo_documents`, `validate_document`, `main` |
 | `render_schemas.py` | Schemas del contexto de render, `template.yaml` y `renders.yaml` | `render_context_schema`, `render_template_schema`, `renders_config_schema`, `render_schemas` |
 | `renders.py` | Motor de renders: filtros, sandbox, contexto, templates, instancias, carpeta destino (mismo repo), diff, apply | `make_env`, `redact`, `scan_secrets`, `ContextBuilder`, `TemplateDef`, `parse_template`, `list_templates`, `find_template`, `load_render_config`, `check_target_path`, `target_folder`, `render_template`, `RenderService`, `diff_files`, `file_diffs` |
+| `ficha.py` | Ficha de sitio y extras de clúster (servicios, VIPs, hosts por VLAN, despliegue, observado) | `site_ficha`, `cluster_ops`, `cluster_vips` |
 | `web.py` | App FastAPI: índices, grafos, detalle, values, refs/diff, hallazgos, wizards, multi-repo, estáticos | `create_app`, `RepoRegistry`, `RepoPrefixMiddleware`, `graph_from_index`, `kubernetes_graph`, `global_sites_graph`, `main` |
 | `web_renders.py` | Rutas `/api/renders/*` (lectura siempre; `…/preview` + `…/write` con edición, guardan en el working tree) | `register`, `validate_renders_text` |
 | `worktree.py` | Guardar vs Commit: escribir en el working tree con token de concurrencia y rutas protegidas, `git status` por área, diff, descartar y commit en `wizard/…` con índice regenerado | `save_files`, `check_paths`, `plan_token`, `summary`, `status_entries`, `file_diff`, `pending_info`, `snapshot`, `restore`, `discard`, `commit`, `WorktreeError`, `ConflictError` |
@@ -94,17 +95,21 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `src/types.ts` | Tipos de la API | `AppView`, `GraphPayload`, `Finding`, `ConfigInfo`… |
 | `src/repos.ts` | Selección de repo (URL `?repo=`, localStorage) | `pickRepo`, `withRepoParam`, `repoFromUrl` |
 | `src/dataRepo.ts` | Lógica del repo activo y biblioteca | `mergeLibraryTemplates`, `isOffBranch`, `repoSummary` |
-| `src/layout.ts` | Construcción del grafo (nodos/aristas, colores VLAN) | `buildFlow`, `vlanColor` |
+| `src/layout.ts` | Construcción del grafo (nodos/aristas, colores VLAN) | `buildFlow`, `vlanColor`, `reuseMeasured` |
 | `src/links.ts` | Detalle de conexiones | `edgeSelection`, `sideRows`, `relatedFindings` |
 | `src/findings.ts` | Conteos, filtrado y anotación de hallazgos | `countFindings`, `scopeFindings`, `annotateGraph`, `canFixWithWizard` |
 | `src/compareRefs.ts` | Refs por defecto de Comparar | `pickDefaultRefs` |
 | `src/compare.ts` | Comparar universal: `local`, validación de refs, URL `?base=&head=`, por defecto, ⇄, escritura | `LOCAL_REF`, `normalizeRef`, `compareFromUrl`, `withCompareParams`, `defaultCompare`, `swapRefs`, `headIsWritable` |
 | `src/resize.ts` | Paneles redimensionables (lógica pura) | `PanelSpec`, `clampSize`, `appPanelSpecs`, `loadLayout` |
 | `src/wizardDraft.ts` | Borrador del wizard en sessionStorage | `loadSession`, `saveSession`, `applyEditToggle` |
+| `src/ficha.ts` | Ficha de sitio/clúster: VIP → VLAN → hosts, servicios y orden por fase | `vipSubnetLabel`, `hostsOnVlan`, `componentsByPhase`, `serviceEntries` |
+| `src/deployGraph.ts` | Grafo del estado deseado del clúster (componentes o charts) | `clusterDeployGraph`, `findDeployComponent` |
+| `src/yamlDump.ts` | YAML de bloque para el panel Detalle del componente | `toYaml`, `componentDetailYaml` |
+| `src/theme.ts` | Tema claro/oscuro: preferencia en localStorage o la del sistema | `loadTheme`, `applyTheme`, `toggleTheme`, `cssVar` |
 | `src/renders.ts` | Renders: URL de sub-pestañas, árbol, diff lado a lado, edición de `template.yaml` | `rendersFromUrl`, `withRendersParam`, `buildTree`, `sideBySide`, `setTopLevelKey`, `appendOutput` |
 | `src/markdown.ts` | Markdown mínimo para la Guía | `parseMarkdown`, `parseInline`, `safeHref` |
 | `src/rendersApi.ts`, `src/rendersTypes.ts` | Cliente y tipos de `/api/renders` | `rendersApi` |
-| `src/styles.css` | Estilos (variables `--bg`, `--panel`, `--accent`…) | — |
+| `src/styles.css` | Estilos (tokens `--bg`, `--panel`, `--accent`…; tema claro en `[data-theme="light"]`) | — |
 | `src/*.test.ts` | Tests de la lógica pura (`node --test`) | — |
 
 `src/components/`:
@@ -112,8 +117,9 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | Componente | Qué es |
 |---|---|
 | `Sidebar.tsx` | Lista de sitios/equipos/clústeres/templates y búsqueda |
-| `TopologyGraph.tsx`, `DeviceNode.tsx`, `ClusterGroup.tsx`, `RefitOnResize.tsx` | Grafo (React Flow) y sus nodos |
-| `DetailPanel.tsx` | Detalle de la selección (equipo, clúster, template, sitio) |
+| `TopologyGraph.tsx`, `DeviceNode.tsx`, `ClusterGroup.tsx`, `RefitOnResize.tsx` | Grafo (React Flow) y sus nodos, incluido el componente de despliegue |
+| `DetailPanel.tsx` | Detalle de la selección (equipo, clúster, template, sitio, componente) con ficha operativa |
+| `ComponentYamlPane.tsx` | YAML vinculados al componente del grafo de despliegue, debajo del grafo |
 | `LinkDetail.tsx` | Detalle de una conexión |
 | `TemplateExplorer.tsx`, `ValuesTree.tsx`, `ValuesDiff.tsx` | Explorador de cluster-templates y values |
 | `CompareControl.tsx` | Control único de Comparar en la barra (base → head, Local/rama/tag/commit, SHA validado) |
@@ -124,7 +130,8 @@ principales (no exhaustivo); los módulos privados (`_x`) se omiten.
 | `FindingsPanel.tsx` | Campana y panel de hallazgos (con arreglo por wizard) |
 | `WizardsView.tsx` | Wizards de equipo y sitio (Guardar en el working tree, aviso de cambios sin commit) |
 | `RepoSwitcher.tsx`, `RepoUnavailable.tsx`, `Onboarding.tsx` | Multi-repo y bienvenida |
-| `Splitter.tsx` | Divisores arrastrables | 
+| `Splitter.tsx` | Divisores arrastrables |
+| `ThemeToggle.tsx` | Botón Claro/Oscuro de la barra | 
 | `renders/RendersView.tsx` | Sección Renders: sub-pestañas; datos = head de Comparar |
 | `renders/RendersSummaryTab.tsx` | Resumen, instancias, destino, `renders.yaml` como texto |
 | `renders/RendersTemplatesTab.tsx` | Biblioteca, editor, preview en vivo, contexto |

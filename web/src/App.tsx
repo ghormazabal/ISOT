@@ -12,16 +12,19 @@ import { IndexBanner } from "./components/IndexBanner";
 import { Splitter, useMediaQuery, usePanelSize, useViewport } from "./components/Splitter";
 import { Sidebar } from "./components/Sidebar";
 import { TemplateExplorer } from "./components/TemplateExplorer";
+import { ComponentYamlPane } from "./components/ComponentYamlPane";
 import { TopologyGraph } from "./components/TopologyGraph";
 import { ValuesDiffView } from "./components/ValuesDiff";
 import { WizardsView } from "./components/WizardsView";
 import { ChangesControl } from "./components/ChangesControl";
 import { RendersView } from "./components/renders/RendersView";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { rendersFromUrl, withRendersParam, type RenderSubTab } from "./renders";
 import { api, WORKTREE_EVENT } from "./api";
 import { countFindings, scopeFindings, selectionFromFinding } from "./findings";
-import { appPanelSpecs, clampSize, layoutKey } from "./resize";
+import { appPanelSpecs, clampSize, deployYamlPanelSpec, layoutKey } from "./resize";
 import { edgeSelection, fallbackDetail, relatedFindings } from "./links";
+import { clusterDeployGraph, componentNodeId } from "./deployGraph";
 import { compareFromUrl, defaultCompare, withCompareParams, type CompareRefs } from "./compare";
 import { mergeLibraryTemplates } from "./dataRepo";
 import {
@@ -59,6 +62,7 @@ import type {
   RefsPayload,
   Selection,
   SemanticDiff,
+  SiteFicha,
   SiteFilter,
   SiteIndexEntry,
   TemplateDetail,
@@ -66,6 +70,8 @@ import type {
   Topology,
   ValuesDiff,
 } from "./types";
+
+const NO_FINDINGS: Finding[] = [];
 
 type AppProps = {
   /** Repositorio de datos activo (de /api/config); se refresca periódicamente. */
@@ -93,6 +99,8 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
   const [templates, setTemplates] = useState<TemplateIndexEntry[]>([]);
   const [graphs, setGraphs] = useState<Record<string, GraphPayload>>({});
   const [topologies, setTopologies] = useState<Record<string, Topology>>({});
+  const [siteFicha, setSiteFicha] = useState<SiteFicha | null>(null);
+  const [focusVlan, setFocusVlan] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>("cluster");
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -109,6 +117,7 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
   const [bootError, setBootError] = useState<string | null>(null);
   const [wizardInfo, setWizardInfo] = useState<WizardStatus | null>(null);
   const [canvas, setCanvas] = useState<CanvasMode>("graph");
+  const [selectedComponent, setSelectedComponent] = useState<string | null>(null);
   // Comparar universal: refs en la URL (?base=…&head=…), `local` = working tree.
   const [compareRefs, setCompareRefs] = useState<CompareRefs | null>(() => compareFromUrl(window.location.href));
   const [compare, setCompare] = useState(
@@ -298,10 +307,12 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
       setClusterDetail(null);
       setTemplateDetail(null);
       setValuesDiff(null);
+      setSelectedComponent(null);
       setError(null);
       if (!selection || selection.type === "site") setLoadingDetail(false);
       return;
     }
+    if (selection.type !== "cluster") setSelectedComponent(null);
     let cancelled = false;
     setLoadingDetail(true);
     setError(null);
@@ -321,18 +332,24 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
         setClusterDetail(cluster);
         setTemplateDetail(selected.type === "template" ? (payload as TemplateDetail) : null);
         if (selected.type === "template") setCanvas("explorer");
-        if (selected.type === "cluster" && cluster?.data?.template_ref) {
-          try {
-            const diff = await api.clusterValuesDiff(selected.site, selected.name);
-            if (!cancelled) {
-              setValuesDiff(diff);
-              setCanvas("diff");
-            }
-          } catch (err) {
-            if (!cancelled) setError(err instanceof Error ? err.message : String(err));
-          }
-        } else if (selected.type === "cluster") {
+        if (selected.type === "cluster") {
           setCanvas("graph");
+          setSelectedComponent(null);
+          const templateRef = cluster?.data?.template_ref ? String(cluster.data.template_ref) : "";
+          if (templateRef) {
+            try {
+              const [diff, template] = await Promise.all([
+                api.clusterValuesDiff(selected.site, selected.name),
+                api.template(cluster?.template_site || "global", templateRef),
+              ]);
+              if (!cancelled) {
+                setValuesDiff(diff);
+                setTemplateDetail(template);
+              }
+            } catch (err) {
+              if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+            }
+          }
         }
       })
       .catch((err: Error) => {
@@ -440,11 +457,43 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
       : null;
   const graph = compare ? compareGraph : liveGraph;
   const topology = siteFilter === "all" ? null : (topologies[siteFilter] ?? null);
+  const fichaSite =
+    siteFilter !== "all"
+      ? siteFilter
+      : selection?.type === "site"
+        ? selection.id
+        : selection && "site" in selection
+          ? selection.site
+          : null;
+
+  useEffect(() => {
+    if (!fichaSite || fichaSite === "all" || fichaSite === "global") {
+      setSiteFicha(null);
+      setFocusVlan(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .siteFicha(fichaSite)
+      .then((payload) => {
+        if (!cancelled) setSiteFicha(payload);
+      })
+      .catch(() => {
+        if (!cancelled) setSiteFicha(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fichaSite, indexKey]);
 
   const selectedId = (() => {
     if (!selection) return null;
     if (selection.type === "device") return `${selection.site}:${selection.hostname}`;
-    if (selection.type === "cluster") return `cluster:${selection.site}:${selection.name}`;
+    if (selection.type === "cluster") {
+      return selectedComponent
+        ? componentNodeId(selection.site, selection.name, selectedComponent)
+        : `cluster:${selection.site}:${selection.name}`;
+    }
     if (selection.type === "template") return `template:${selection.site}:${selection.name}`;
     return `site:${selection.id}`;
   })();
@@ -456,8 +505,21 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
     );
   };
 
+  const deployGraph = useMemo(() => {
+    if (!clusterDetail || selection?.type !== "cluster") return null;
+    if (clusterDetail.site !== selection.site || clusterDetail.name !== selection.name) return null;
+    return clusterDeployGraph(clusterDetail, templateDetail?.charts ?? []);
+  }, [clusterDetail, templateDetail, selection]);
+  const clusterGraphMode = view === "kubernetes" && canvas === "graph" && selection?.type === "cluster";
+  const showingDeployGraph = clusterGraphMode && Boolean(deployGraph?.nodes.length);
+
   const onGraphNode = (node: GraphNode) => {
     setSelectedEdge(null);
+    if (node.entity === "component") {
+      setSelectedComponent(node.hostname);
+      return;
+    }
+    setSelectedComponent(null);
     const siteIdFromNode =
       node.entity === "site" ? node.site || node.id.replace(/^site:/, "") : null;
     if (compare && diff) {
@@ -523,7 +585,7 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
     if (wizardDraft.mode === "site") return wizardDraft.site.id || "all";
     return "all";
   })();
-  const scopedFindings: FindingsPayload | null = (() => {
+  const scopedFindings: FindingsPayload | null = useMemo(() => {
     if (compare && findingsDiff && view !== "wizards") return scopeFindings(findingsDiff.head, findingsScope);
     const current = view === "wizards" && wizardDraft.mode === "site" ? wizardDraft.site.preview?.findings?.current : null;
     if (current && findingsScope !== "all") {
@@ -531,7 +593,7 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
       return { scope: findingsScope, counts: countFindings(current), findings: current };
     }
     return scopeFindings(findings, findingsScope);
-  })();
+  }, [compare, findingsDiff, view, wizardDraft.mode, wizardDraft.site.preview, findings, findingsScope]);
   // ---- Conexión (arista) seleccionada ----
   const linkRefs = compare && diff ? { base: diff.base.local ? "local" : diff.base.sha, head: diff.head.local ? "local" : diff.head.sha } : null;
   const linkRefKey = linkRefs ? `${linkRefs.base}..${linkRefs.head}` : "";
@@ -685,12 +747,26 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
   const detail = { ...detailStore, size: clampSize(detailStore.size, specs.detail) };
   const mainHeight = usePanelSize(panelKey("main-height"), specs.mainHeight);
   const findingsWidth = usePanelSize(panelKey("findings"), specs.findings);
+  const deployColumnRef = useRef<HTMLDivElement | null>(null);
+  const [deployPaneHeight, setDeployPaneHeight] = useState(700);
+  useEffect(() => {
+    const node = deployColumnRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      setDeployPaneHeight(Math.round(node.getBoundingClientRect().height));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [showingDeployGraph]);
+  const yamlSpec = deployYamlPanelSpec(deployPaneHeight);
+  const yamlHeight = usePanelSize("kubernetes.deploy-yaml", yamlSpec);
   const appStyle = {
     "--sidebar-w": `${sidebar.size}px`,
     "--detail-w": `${detail.size}px`,
     "--main-h": `${mainHeight.size}px`,
     "--findings-w": `${findingsWidth.size}px`,
     "--topbar-h": `${topbarHeight}px`,
+    "--deploy-yaml-h": `${yamlHeight.size}px`,
   } as CSSProperties;
 
   return (
@@ -736,6 +812,7 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
               setSiteFilter(next);
               setSelection(null);
               setQuery("");
+              setFocusVlan(null);
             }}
           >
             <option value="all">Todos (global)</option>
@@ -847,6 +924,7 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
             ) : null}
           </nav>
         ) : null}
+        <ThemeToggle />
         <p className="badge" title={editEnabled ? "Guardar escribe en el working tree; el commit va por «Cambios»" : undefined}>{editEnabled ? "edición" : "solo lectura · Git-as-a-Database"}</p>
       </header>
       {bootError ? <p className="boot-error">No se pudieron leer los índices: {bootError}</p> : null}
@@ -926,6 +1004,7 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
         onSelectSite={(id) => {
           setSiteFilter(id);
           setSelection({ type: "site", id });
+          setFocusVlan(null);
         }}
         onSelectDevice={(site, hostname) => setSelection({ type: "device", site, hostname })}
         onSelectCluster={(site, name) => {
@@ -959,6 +1038,52 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
           }}
           onOpenCluster={(site, name) => setSelection({ type: "cluster", site, name })}
         />
+      ) : showingDeployGraph && deployGraph && clusterDetail ? (
+        <div className={`deploy-column${yamlHeight.size === 0 ? " yaml-collapsed" : ""}`} ref={deployColumnRef}>
+          <TopologyGraph
+            graph={deployGraph}
+            topology={topology}
+            groupBy={groupBy}
+            view={view}
+            siteFilter={siteFilter}
+            selectedId={selectedId}
+            onSelectNode={onGraphNode}
+            onGroupBy={setGroupBy}
+            compare={false}
+            findings={scopedFindings?.findings ?? NO_FINDINGS}
+          />
+          <Splitter
+            id="split-deploy-yaml"
+            orientation="horizontal"
+            label="Alto del panel YAML"
+            size={yamlHeight.size}
+            spec={yamlSpec}
+            sign={-1}
+            onSize={yamlHeight.setSize}
+            onReset={yamlHeight.reset}
+            containerRef={deployColumnRef}
+          />
+          {yamlHeight.size > 0 ? (
+            <ComponentYamlPane
+              cluster={clusterDetail}
+              componentId={selectedComponent}
+              charts={templateDetail?.charts ?? []}
+            />
+          ) : null}
+        </div>
+      ) : clusterGraphMode ? (
+        <section className="graph-pane">
+          <header className="graph-toolbar">
+            <div>
+              <h2>Despliegue</h2>
+              <p>
+                {loadingDetail || !clusterDetail || (selection?.type === "cluster" && (clusterDetail.site !== selection.site || clusterDetail.name !== selection.name))
+                  ? "Cargando el estado deseado del clúster…"
+                  : "Este clúster no declara componentes en deployments/ ni charts en el template."}
+              </p>
+            </div>
+          </header>
+        </section>
       ) : (
         <TopologyGraph
           graph={graph}
@@ -972,7 +1097,7 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
           compare={compare}
           onlyChanges={onlyChanges}
           onOnlyChanges={setOnlyChanges}
-          findings={scopedFindings?.findings ?? []}
+          findings={scopedFindings?.findings ?? NO_FINDINGS}
           selectedEdgeId={selectedEdge?.id ?? null}
           onSelectEdge={(edge) => setSelectedEdge(edgeSelection(edge))}
           onClearEdge={() => setSelectedEdge(null)}
@@ -984,17 +1109,40 @@ export default function App({ config = null, onRefreshConfig, onSwitchRepo }: Ap
         device={deviceDetail}
         cluster={clusterDetail}
         template={templateDetail}
+        valuesDiff={valuesDiff}
+        componentId={selectedComponent}
+        onSelectComponent={setSelectedComponent}
+        ficha={siteFicha}
+        focusVlan={focusVlan}
         loading={loadingDetail}
         error={error}
-        onOpenDevice={(site, hostname) => setSelection({ type: "device", site, hostname })}
-        onOpenCluster={(site, name) => setSelection({ type: "cluster", site, name })}
+        onOpenDevice={(site, hostname) => {
+          setSelectedComponent(null);
+          setSelection({ type: "device", site, hostname });
+        }}
+        onOpenCluster={(site, name) => {
+          setSiteFilter(site);
+          setSelection({ type: "cluster", site, name });
+          setView("kubernetes");
+        }}
         onOpenTemplate={(site, name) => setSelection({ type: "template", site, name })}
         onOpenSite={(id) => {
           setSiteFilter(id);
           setSelection({ type: "site", id });
+          setView("network");
         }}
+        onFocusVlan={setFocusVlan}
         onShowExplorer={() => setCanvas("explorer")}
         onShowDiff={() => setCanvas("diff")}
+        onShowRelease={(_release, clusterName) => {
+          const site = selection && "site" in selection ? selection.site : siteFilter !== "all" ? siteFilter : null;
+          if (clusterName && site && site !== "all" && site !== "global") {
+            setSiteFilter(site);
+            setSelection({ type: "cluster", site, name: clusterName });
+            setView("kubernetes");
+          }
+          setCanvas("diff");
+        }}
         diffEntity={compare ? diffEntity : null}
         onSelectDiffEntity={onSelectDiffChild}
         onShowFileDiff={(path) => {

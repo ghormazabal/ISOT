@@ -49,6 +49,7 @@ metallb:
     auto_assign: true
   vips:
     api: 10.16.4.5
+    ingress: 10.16.4.31
 registries:
   mirrors:
     docker.io:

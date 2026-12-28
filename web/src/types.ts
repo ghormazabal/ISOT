@@ -170,7 +170,7 @@ export type GraphNode = {
   kind: string | null;
   cluster_ref: string | null;
   path: string | null;
-  entity?: "device" | "cluster" | "template" | "site" | "network" | "release";
+  entity?: "device" | "cluster" | "template" | "site" | "network" | "release" | "component";
   template_ref?: string | null;
   remote?: boolean;
   description?: string | null;
@@ -223,9 +223,10 @@ export type ConnectionPolicy = {
 };
 
 export type Topology = {
-  site?: { id?: string; operator?: string; description?: string };
+  site?: { id?: string; operator?: string; description?: string; dns_servers?: string[]; ntp_servers?: string[]; http_proxy?: string };
   architecture?: string;
   connection_rules?: ConnectionPolicy;
+  services?: { syslog?: string[]; ntp?: string[]; dns?: string[]; http_proxy?: string };
   subnets?: Array<{
     name: string;
     cidr: string;
@@ -235,6 +236,131 @@ export type Topology = {
   }>;
   vlans?: Array<{ id: number; name: string; subnet?: string }>;
   gaps?: string[];
+};
+
+export type SiteVip = {
+  cluster: string;
+  name: string;
+  ip: string;
+  pool: string | null;
+  subnet: string | null;
+  vlan: number | null;
+  mode: string | null;
+};
+
+export type VlanHost = {
+  hostname: string;
+  ip: string;
+  interface: string;
+};
+
+export type DeploymentComponent = {
+  id: string;
+  tool: string;
+  phase: string;
+  owner: string | null;
+  version: string | null;
+  release: string | null;
+  depends_on: string[];
+  hosts: string[];
+  namespace?: string | null;
+  source?: string | null;
+  inputs?: string[];
+  groups?: string[];
+  status?: string | null;
+  description?: string | null;
+};
+
+export type DeploymentInput = {
+  id: string;
+  kind: string;
+  path?: string | null;
+  name?: string | null;
+  precedence?: number | null;
+  description?: string | null;
+};
+
+export type DeploymentFicha = {
+  id: string;
+  path: string;
+  site: string | null;
+  cluster: string | null;
+  status: string | null;
+  description: string | null;
+  phase_order: string[];
+  ordered: DeploymentComponent[];
+  inputs?: DeploymentInput[];
+};
+
+export type ProcedureStep = {
+  id: string;
+  title: string;
+  phase: string | null;
+  components: string[];
+  prechecks: string[];
+  postchecks: string[];
+};
+
+export type ProcedureFicha = {
+  id: string;
+  path: string;
+  site: string | null;
+  cluster: string | null;
+  phase: string | null;
+  deployment: string | null;
+  rollback: string | null;
+  steps: ProcedureStep[];
+};
+
+export type EvidenceRun = {
+  id: string;
+  date: string;
+  tool: string;
+  report: string;
+  result: string;
+  commit: string | null;
+  note: string | null;
+};
+
+export type ObservedDiff = {
+  id?: string;
+  path?: string;
+  release?: string;
+  error?: string | null;
+  differences?: Array<{ path: string; declared?: unknown; observed?: unknown; status?: string }>;
+};
+
+export type SiteFicha = {
+  site: string;
+  services: { syslog?: string[]; ntp?: string[]; dns?: string[]; http_proxy?: string[] };
+  subnets: Array<{
+    name: string;
+    cidr: string | null;
+    vlan: number | null;
+    gateway?: string | null;
+    description?: string | null;
+  }>;
+  gaps: string[];
+  fabric: {
+    asn?: Record<string, number>;
+    vxlan?: Array<{ vlan: number; vni: number; name: string }>;
+    peers?: Array<{ name: string; remote_asn: number; peer_ip: string }>;
+    syslog?: string[];
+    ntp?: string[];
+  } | null;
+  hardening: { path: string; mode: string | null; syslog: string[]; ntp: string[] } | null;
+  clusters: Array<{
+    name: string;
+    kind: string | null;
+    status: string | null;
+    description: string | null;
+    template_ref: string | null;
+  }>;
+  vips: SiteVip[];
+  hosts_by_vlan: Record<string, VlanHost[]>;
+  deployments: DeploymentFicha[];
+  procedures: ProcedureFicha[];
+  evidence: EvidenceRun[];
 };
 
 export type DeviceDetail = {
@@ -264,6 +390,12 @@ export type ClusterDetail = {
   data: Record<string, unknown>;
   template_site?: string | null;
   template_path?: string | null;
+  status?: string | null;
+  vips?: SiteVip[];
+  registries?: Record<string, unknown> | null;
+  deployment?: DeploymentFicha | null;
+  procedures?: ProcedureFicha[];
+  observed?: ObservedDiff[];
 };
 
 export type TemplateDetail = {

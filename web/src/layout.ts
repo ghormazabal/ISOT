@@ -84,11 +84,30 @@ function flowNodeType(entity: GraphNode["entity"]): string {
   if (entity === "site") return "siteNode";
   if (entity === "network") return "networkNode";
   if (entity === "release") return "releaseNode";
+  if (entity === "component") return "componentNode";
   return "device";
 }
 
 /** Ancho (px) del área de clic de cada arista. */
 export const EDGE_HIT_WIDTH = 22;
+
+/** Conserva `measured` de React Flow al reemplazar nodos; si se pierde, el nodo queda oculto. */
+export function reuseMeasured<T extends { id: string; measured?: Node["measured"]; width?: number; height?: number }>(
+  next: T[],
+  previous: T[],
+): T[] {
+  const prior = new Map(previous.map((node) => [node.id, node]));
+  return next.map((node) => {
+    const old = prior.get(node.id);
+    if (!old?.measured?.width || !old.measured.height) return node;
+    return {
+      ...node,
+      measured: old.measured,
+      width: old.width ?? node.width,
+      height: old.height ?? node.height,
+    };
+  });
+}
 
 export function buildFlow(graph: GraphPayload, groupBy: GroupBy): { nodes: Node[]; edges: Edge[] } {
   const buckets = new Map<string, GraphNode[]>();
@@ -96,15 +115,17 @@ export function buildFlow(graph: GraphPayload, groupBy: GroupBy): { nodes: Node[
     const key =
       graph.view === "global"
         ? "sitios"
-        : graph.view === "kubernetes"
-          ? node.kind === "template" || node.entity === "template"
-            ? "templates"
-            : node.kind === "release" || node.entity === "release"
-              ? "releases"
-              : `${node.site ?? ""}:${node.cluster_ref || node.hostname}`
-          : groupBy === "vlan"
-            ? vlanGroup(node.id, graph)
-            : groupKey(node, groupBy);
+        : graph.view === "deployment"
+          ? node.role || "sin-fase"
+          : graph.view === "kubernetes"
+            ? node.kind === "template" || node.entity === "template"
+              ? "templates"
+              : node.kind === "release" || node.entity === "release"
+                ? "releases"
+                : `${node.site ?? ""}:${node.cluster_ref || node.hostname}`
+            : groupBy === "vlan"
+              ? vlanGroup(node.id, graph)
+              : groupKey(node, groupBy);
     const list = buckets.get(key) ?? [];
     list.push(node);
     buckets.set(key, list);
@@ -115,18 +136,35 @@ export function buildFlow(graph: GraphPayload, groupBy: GroupBy): { nodes: Node[
   if (groupBy === "pair") {
     ordered.sort((left, right) => pairRank(left[0]) - pairRank(right[0]) || left[0].localeCompare(right[0]));
   }
-  ordered.forEach(([key, members], col) => {
+  const colWidth = graph.view === "deployment" ? 256 : COL_WIDTH;
+  const colGap = graph.view === "deployment" ? 20 : 40;
+  const wrapCols = graph.view === "deployment" ? Math.min(2, Math.max(1, ordered.length)) : ordered.length;
+  const rowGap = 16;
+  const rowHeights: number[] = [];
+  if (graph.view === "deployment") {
+    ordered.forEach(([, members], index) => {
+      const row = Math.floor(index / wrapCols);
+      const height = GROUP_PAD_Y + members.length * (NODE_HEIGHT + 10) + 16;
+      rowHeights[row] = Math.max(rowHeights[row] ?? 0, height);
+    });
+  }
+  const rowY = (row: number) => 16 + rowHeights.slice(0, row).reduce((sum, height) => sum + height + rowGap, 0);
+  ordered.forEach(([key, members], index) => {
+    const col = graph.view === "deployment" ? index % wrapCols : index;
+    const row = graph.view === "deployment" ? Math.floor(index / wrapCols) : 0;
     const height = GROUP_PAD_Y + members.length * (NODE_HEIGHT + 10) + 16;
     const label =
       graph.view === "global"
         ? "Sitios"
-        : graph.view === "kubernetes"
-          ? key === "templates"
-            ? "Templates"
-            : key === "releases"
-              ? "Releases Helm"
-              : `clúster ${key}`
-          : groupLabel(key, groupBy);
+        : graph.view === "deployment"
+          ? key
+          : graph.view === "kubernetes"
+            ? key === "templates"
+              ? "Templates"
+              : key === "releases"
+                ? "Releases Helm"
+                : `clúster ${key}`
+            : groupLabel(key, groupBy);
     const rank: Record<string, number> = { error: 3, warning: 2, info: 1 };
     let groupSev: string | undefined;
     let best = 0;
@@ -138,16 +176,16 @@ export function buildFlow(graph: GraphPayload, groupBy: GroupBy): { nodes: Node[
         groupSev = sev;
       }
     }
-    const border = groupSev === "error" ? "#d46a6a" : groupSev === "warning" ? "#d4a017" : groupSev === "info" ? "#5b9fd4" : "#2c3640";
+    const border = groupSev === "error" ? "var(--danger)" : groupSev === "warning" ? "var(--warn)" : groupSev === "info" ? "var(--cluster)" : "var(--line)";
     nodes.push({
       id: `group:${key}`,
       type: "clusterGroup",
-      position: { x: 24 + col * (COL_WIDTH + 40), y: 16 },
+      position: { x: 24 + col * (colWidth + colGap), y: graph.view === "deployment" ? rowY(row) : 16 },
       data: { label, finding_severity: groupSev },
       style: {
-        width: COL_WIDTH,
+        width: colWidth,
         height,
-        background: "rgba(255,255,255,0.03)",
+        background: "var(--group-bg)",
         border: `1px solid ${border}`,
         borderRadius: 8,
         pointerEvents: "none",

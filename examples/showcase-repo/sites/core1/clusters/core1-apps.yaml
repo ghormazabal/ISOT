@@ -36,6 +36,7 @@ metallb:
     - 10.16.4.40-10.16.4.50
   vips:
     api: 10.16.4.35
+    ingress: 10.16.4.51
 values_overrides:
 - release: apps
   values_strategy: replace

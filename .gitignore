@@ -29,3 +29,6 @@ web/dist/
 # Notas de trabajo locales (no versionar)
 docs/local/
 *.local.md
+
+# Cluster-template de laboratorio; no versionar en este repo público
+examples/showcase-repo/cluster-templates/rke2-rancher-hybrid-calico/
